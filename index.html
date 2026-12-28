@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>conpileta.com — Alquiler de piletas, quinchos y casas por hora</title>
+  <meta name="description" content="Buscá, reservá y publicá piletas, quinchos y casas completas en alquiler temporal por hora en Argentina. Reserva inmediata y transparente." />
+  <meta name="theme-color" content="#1E2B6B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="conpileta.com" />
+
+  <!-- PWA Inline Manifest & Icon (funciona incluso abriendo el archivo local) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231E2B6B'/%3E%3Cpath d='M12 36c4-4 8-4 12 0s8 4 12 0 8-4 12 0M12 46c4-4 8-4 12 0s8 4 12 0 8-4 12 0' stroke='%2338BDF8' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='44' cy='20' r='6' fill='%23FBB03B'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22conpileta.com%22%2C%22short_name%22%3A%22conpileta%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FFFFFF%22%2C%22theme_color%22%3A%22%231E2B6B%22%7D" />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#1E2B6B',
+              light: '#2A3B8F',
+              dark: '#141D4A',
+            },
+            coral: {
+              DEFAULT: '#E63946',
+              bright: '#FF4D5A',
+            },
+            sun: {
+              DEFAULT: '#FBB03B',
+              bright: '#FFC107',
+            },
+            pool: {
+              DEFAULT: '#0EA5E9',
+              light: '#38BDF8',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    #category-bar-wrapper { display: none !important; }
+    .map-shell { isolation: isolate; }
+    #explore-map { position: absolute; inset: 0; overflow: hidden; background: #e3edf0; touch-action: none; cursor: grab; }
+    #explore-map.dragging { cursor: grabbing; }
+    .map-tiles, .map-pins { position: absolute; inset: 0; pointer-events: none; }
+    .map-tile { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; }
+    .map-pins { z-index: 2; }
+    .map-pins button { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; }
+    .map-pins button:hover, .map-pins button.active { transform: translate(-50%, -100%) scale(1.08); }
+    .map-cluster-list { position: absolute; z-index: 600; bottom: 30px; left: 14px; right: 14px; max-height: 55%; overflow: auto; background: white; border: 1px solid #dce5eb; border-radius: 16px; padding: 8px; box-shadow: 0 6px 24px #1e2b2b30; }
+    .map-cluster-list button { display: block; width: 100%; padding: 9px; text-align: left; color: #1e2b6b; font-size: 12px; font-weight: 700; border-bottom: 1px solid #e2e8f0; cursor: pointer; }
+    .map-pins button.active { background: #1e2b6b; }
+    .map-zoom { position: absolute; right: 14px; bottom: 25px; z-index: 4; display: grid; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 12px #1e2b2b30; }
+    .map-zoom button { width: 36px; height: 36px; background: white; color: #1e2b6b; border: 1px solid #e2e8f0; font-size: 21px; cursor: pointer; }
+    .has-preview .map-zoom { bottom: 115px; }
+    .map-credit { position: absolute; bottom: 0; right: 0; z-index: 3; font-size: 10px; padding: 2px 6px; background: #ffffffdc; color: #475569; }
+    .map-notice { position: absolute; top: 58px; left: 14px; z-index: 4; background: white; color: #475569; padding: 7px 10px; border-radius: 9px; font-size: 12px; }
+    .map-notice[hidden] { display: none; }
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+    }
+    /* Ocultar scrollbar en barra de categorías manteniendo scroll táctil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Pines personalizados de Leaflet con precio */
+    .price-pin-wrapper {
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .price-pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #079bb3;
+      color: #FFFFFF;
+      position: relative;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 9999px;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 3px 9px rgba(15, 23, 42, 0.2);
+      white-space: nowrap;
+      transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+      cursor: pointer;
+    }
+    .price-pin:hover,
+    .price-pin.active {
+      background: #1E2B6B;
+      color: #FFFFFF;
+      transform: scale(1.12);
+      z-index: 999 !important;
+      border-color: #1E2B6B;
+    }
+    .price-pin.active {
+      background: #1E2B6B;
+      border-color: #1E2B6B;
+    }
+    .price-pin::after { content: ''; position: absolute; bottom: -5px; left: calc(50% - 4px); width: 8px; height: 8px; background: inherit; transform: rotate(45deg); border-radius: 1px; }
+    .price-pin { z-index: 1; }
+    .map-shell { position: relative; height: calc(100vh - 11rem); min-height: 440px; overflow: hidden; border: 1px solid #dce5eb; border-radius: 24px; background: #e8f1f4; box-shadow: 0 8px 28px #1e2b6b12; }
+    .map-toolbar { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 500; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; }
+    .map-count, .map-action { display: inline-flex; align-items: center; gap: 7px; background: white; color: #1e2b6b; border: 1px solid #e2e8f0; border-radius: 999px; padding: 9px 13px; font-size: 12px; font-weight: 750; box-shadow: 0 3px 12px #1e2b6b18; pointer-events: auto; }
+    .map-action { cursor: pointer; justify-content: center; }
+    .map-action:hover { background: #eff8ff; }
+    .map-preview { position: absolute; bottom: 24px; left: 14px; right: 14px; z-index: 500; background: white; border: 1px solid #e2e8f0; border-radius: 18px; padding: 10px; box-shadow: 0 6px 24px #1e2b6b25; display: flex; align-items: center; gap: 10px; }
+    .map-preview[hidden] { display: none; }
+    .map-preview img { width: 70px; height: 70px; border-radius: 12px; object-fit: cover; flex: none; }
+    .map-preview-info { min-width: 0; flex: 1; }
+    .map-preview-title { font-size: 13px; font-weight: 800; color: #1e2b6b; line-height: 1.3; }
+    .map-preview-location { font-size: 11px; color: #64748b; }
+    .map-preview-link { background: #1e2b6b; color: white; border: 0; border-radius: 999px; padding: 8px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .map-preview-close { border: 0; background: #f1f5f9; color: #334155; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; }
+    .map-shell .leaflet-control-zoom { border: 0 !important; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 12px #1e2b6b25; }
+    .map-shell .leaflet-control-zoom a { color: #1e2b6b; }
+    .map-shell.has-preview .leaflet-bottom.leaflet-right { bottom: 100px; }
+    @media (max-width: 1023px) {
+      .map-shell { height: calc(100dvh - 13rem); min-height: 340px; }
+    }
+
+    /* Personalización de rango (sliders) para calculadora */
+    input[type="range"].pool-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #E2E8F0;
+      outline: none;
+    }
+    input[type="range"].pool-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #E63946;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(230, 57, 70, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].pool-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    /* Animaciones suaves */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.24s ease-out;
+    }
+
+
+  </style>
+  <script src="/map.js?v=salta-osm"></script>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased pb-20 md:pb-0">
+
+  <!-- ==================== HEADER PRINCIPAL ==================== -->
+  <header id="main-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 transition-colors duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Fila superior: Logo, Buscador Cápsula (Desktop) y Acciones -->
+      <div class="flex items-center justify-between gap-3 py-3 md:py-4">
+        <!-- Logo conpileta.com -->
+        <button onclick="navigateTo('explorar')" class="flex items-center gap-2.5 shrink-0 group focus:outline-none" aria-label="Ir al inicio de conpileta.com">
+          <div class="w-10 h-10 rounded-2xl bg-[#1E2B6B] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="23" cy="9" r="3.5" fill="#FBB03B"/>
+              <path d="M5 19c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M5 24.5c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+            </svg>
+          </div>
+          <div class="text-left">
+            <span class="text-xl font-extrabold tracking-tight text-[#1E2B6B]">conpileta<span class="text-[#0EA5E9]">.com</span></span>
+            <span class="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-slate-400 -mt-1">Piletas por hora</span>
+          </div>
+        </button>
+
+        <!-- Buscador tipo cápsula flotante (Desktop) -->
+        <div class="header-search hidden lg:flex items-center bg-[#F8FAFC] border border-slate-200 rounded-full p-1.5 shadow-sm hover:shadow-md transition-shadow max-w-2xl w-full">
+          <div class="flex-1 px-4 border-r border-slate-200">
+            <label for="search-where" class="block text-[10px] font-bold uppercase tracking-wider text-[#1E2B6B]">¿Dónde?</label>
+            <input id="search-where" type="text" placeholder="Ciudad, barrio o zona..." class="w-full bg-transparent text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none" oninput="handleCapsuleSearchChange()" />
+          </div>
+          <div class="flex-1 px-4 border-r border-slate-200">
+            <label for="search-when" class="block text-[10px] font-bold uppercase tracking-wider text-[#1E2B6B]">¿Cuándo y horas?</label>
+            <div class="flex items-center gap-1.5">
+              <input id="search-when" type="date" class="bg-transparent text-xs font-medium text-slate-700 focus:outline-none w-28" onchange="handleCapsuleSearchChange()" />
+              <select id="search-hours" class="bg-transparent text-xs font-semibold text-[#0EA5E9] focus:outline-none cursor-pointer" onchange="handleCapsuleSearchChange()">
+                <option value="2">2 hs</option>
+                <option value="4" selected>4 hs</option>
+                <option value="6">6 hs</option>
+                <option value="8">8 hs</option>
+              </select>
+            </div>
+          </div>
+          <div class="w-32 px-4">
+            <label for="search-guests" class="block text-[10px] font-bold uppercase tracking-wider text-[#1E2B6B]">Personas</label>
+            <input id="search-guests" type="number" min="1" max="80" placeholder="Ej: 10" class="w-full bg-transparent text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none" oninput="handleCapsuleSearchChange()" />
+          </div>
+          <button onclick="applyCapsuleSearch()" class="w-10 h-10 rounded-full bg-[#E63946] hover:bg-[#FF4D5A] text-white flex items-center justify-center shrink-0 shadow-sm transition-colors" aria-label="Buscar piletas">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Acciones derecha -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="navigateTo('favoritos')" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors relative">
+            <i data-lucide="heart" class="w-4 h-4 text-[#E63946]"></i>
+            <span>Favoritos</span>
+            <span id="nav-fav-count" class="hidden bg-[#E63946] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+
+          <button onclick="navigateTo('reservas')" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors relative">
+            <i data-lucide="ticket" class="w-4 h-4 text-[#0EA5E9]"></i>
+            <span>Mis Reservas</span>
+            <span id="nav-res-count" class="bg-[#0EA5E9] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">1</span>
+          </button>
+
+          <button onclick="navigateTo('anfitrion')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1E2B6B] hover:bg-[#2A3B8F] text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:shadow-md">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-[#FBB03B]"></i>
+            <span>Publicá tu pileta</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Buscador compacto Mobile / Tablet -->
+      <div class="mobile-search-trigger lg:hidden pb-3">
+        <button onclick="toggleMobileSearchModal(true)" class="w-full flex items-center justify-between bg-[#F8FAFC] border border-slate-200 rounded-full px-4 py-2.5 shadow-sm text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#E63946] text-white flex items-center justify-center shrink-0">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </div>
+            <div class="truncate">
+              <p id="mobile-search-summary" class="text-sm font-bold text-[#1E2B6B] truncate">¿Dónde querés nadar hoy?</p>
+              <p id="mobile-search-sub" class="text-xs text-slate-500 truncate">Zona · Fecha y horas · Personas</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-[#0EA5E9] shrink-0 ml-2 px-2.5 py-1 bg-sky-50 rounded-full">Filtrar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Categorías Horizontal (solo visible en Explorar) -->
+    <div id="category-bar-wrapper" class="border-t border-slate-100 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div id="category-bar" class="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-2.5">
+          <!-- Renderizado dinámico por JS -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDO PRINCIPAL (VISTAS SPA) ==================== -->
+  <main id="app-main" class="flex-1">
+
+    <!-- ==================== VISTA A: EXPLORAR (HOME + MAPA) ==================== -->
+    <section id="view-explorar" class="view-section">
+      <!-- Buscador Inteligente (Lenguaje Natural) -->
+      <div class="explore-filters bg-[#F8FAFC] border-b border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div class="flex flex-col md:flex-row md:items-center gap-3">
+            <div class="relative flex-1">
+              <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#0EA5E9]"></i>
+              </div>
+              <input
+                id="smart-search-input"
+                type="text"
+                placeholder='Probá escribir: "Pileta con quincho y parrilla para 10 personas este sábado"'
+                class="w-full pl-11 pr-28 py-3 bg-white border border-slate-200 rounded-full text-sm font-medium text-slate-800 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/40 focus:border-[#0EA5E9]"
+                onkeydown="if(event.key==='Enter') runSmartSearch()"
+              />
+              <button onclick="runSmartSearch()" class="absolute right-1.5 top-1.5 bottom-1.5 px-4 rounded-full bg-[#1E2B6B] hover:bg-[#2A3B8F] text-white text-xs font-bold transition-colors">
+                Entender
+              </button>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <button onclick="trySmartPreset('Pileta con quincho y parrilla para 10 personas este sábado')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-[#0EA5E9] hover:text-[#0EA5E9] transition-colors">
+                ✨ Quincho + parrilla 10 pers.
+              </button>
+              <button onclick="trySmartPreset('Casa completa climatizada en San Lorenzo para 12 personas')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-[#0EA5E9] hover:text-[#0EA5E9] transition-colors">
+                🔥 Climatizada en San Lorenzo
+              </button>
+            </div>
+          </div>
+
+          <!-- Etiquetas editables: "Lo que entendí" -->
+          <div id="parsed-filters-bar" class="hidden mt-3 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-[#1E2B6B] flex items-center gap-1">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5 text-[#0EA5E9]"></i>
+              Lo que entendí:
+            </span>
+            <div id="parsed-chips-container" class="flex flex-wrap items-center gap-2"></div>
+            <button onclick="clearAllFilters()" class="text-xs font-semibold text-[#E63946] hover:underline ml-1">Limpiar todo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de resultados y toggle Mapa en Desktop -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 flex items-center justify-between">
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-[#1E2B6B]">
+            <span id="results-count">0</span> <span id="results-label">piletas disponibles por hora</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">Reserva directa, sin estadía mínima de noches.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="desktop-map-toggle" onclick="toggleDesktopMap()" class="hidden lg:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#1E2B6B] shadow-sm transition-all">
+            <i data-lucide="map" class="w-4 h-4 text-[#0EA5E9]"></i>
+            <span id="desktop-map-toggle-label">Ocultar mapa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor Split: Grid de Propiedades + Mapa Interactivo -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        <div id="explore-split-layout" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Lista / Grid de propiedades -->
+          <div id="properties-column" class="lg:col-span-7">
+            <div id="properties-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <!-- Cards generadas por JS -->
+            </div>
+            <div id="empty-state" class="hidden text-center py-16 px-6 bg-[#F8FAFC] rounded-2xl border border-slate-100">
+              <div class="w-14 h-14 mx-auto rounded-full bg-sky-100 text-[#0EA5E9] flex items-center justify-center mb-3">
+                <i data-lucide="waves" class="w-7 h-7"></i>
+              </div>
+              <h3 class="text-lg font-bold text-[#1E2B6B]">No encontramos piletas con esos filtros</h3>
+              <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Probá quitando alguna categoría o ampliando la zona de búsqueda.</p>
+              <button onclick="clearAllFilters()" class="mt-4 px-5 py-2.5 rounded-full bg-[#E63946] text-white text-sm font-bold hover:bg-[#FF4D5A] transition-colors">
+                Ver todas las piletas
+              </button>
+            </div>
+          </div>
+
+          <!-- Mapa Interactivo Leaflet -->
+          <div id="map-column" class="hidden lg:block lg:col-span-5 lg:sticky lg:top-36">
+            <div class="map-shell" id="map-shell">
+              <div id="explore-map" class="w-full h-full"></div>
+              <div class="map-toolbar">
+                <span class="map-count"><i data-lucide="map-pin" class="w-4 h-4 text-sky-600"></i><span id="map-result-count">0 espacios</span></span>
+                <button class="map-action" onclick="fitVisibleMap()" title="Ver todos los espacios" aria-label="Ver todos los espacios">
+                  <i data-lucide="scan" class="w-4 h-4"></i><span>Recentrar</span>
+                </button>
+              </div>
+              <div id="map-preview" class="map-preview" hidden>
+                <img id="map-preview-image" alt="" />
+                <div class="map-preview-info">
+                  <div id="map-preview-location" class="map-preview-location"></div>
+                  <div id="map-preview-title" class="map-preview-title"></div>
+                  <button id="map-preview-link" class="map-preview-link">Ver espacio</button>
+                </div>
+                <button class="map-preview-close" onclick="closeMapPreview()" aria-label="Cerrar vista previa">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón flotante "Mapa" en Mobile -->
+      <div class="lg:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30">
+        <button id="mobile-map-fab" onclick="toggleMobileMap()" class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#1E2B6B] text-white text-sm font-bold shadow-xl hover:bg-[#2A3B8F] transition-transform active:scale-95">
+          <i data-lucide="map" class="w-4 h-4 text-[#38BDF8]"></i>
+          <span id="mobile-map-fab-text">Mapa</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: FAVORITOS ==================== -->
+    <section id="view-favoritos" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-up">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-[#1E2B6B]">Tus piletas favoritas</h2>
+          <p class="text-sm text-slate-500">Guardadas para comparar y reservar cuando quieras.</p>
+        </div>
+        <button onclick="navigateTo('explorar')" class="text-sm font-bold text-[#0EA5E9] hover:underline">Explorar más</button>
+      </div>
+      <div id="favorites-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      <div id="favorites-empty" class="hidden text-center py-16 bg-[#F8FAFC] rounded-2xl border border-slate-100">
+        <i data-lucide="heart" class="w-12 h-12 mx-auto text-slate-300 mb-3"></i>
+        <h3 class="text-lg font-bold text-[#1E2B6B]">Todavía no guardaste favoritos</h3>
+        <p class="text-sm text-slate-500 mt-1">Tocá el corazón en cualquier pileta para guardarla acá.</p>
+        <button onclick="navigateTo('explorar')" class="mt-4 px-5 py-2.5 rounded-full bg-[#E63946] text-white text-sm font-bold">Explorar piletas</button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: MIS RESERVAS ==================== -->
+    <section id="view-reservas" class="view-section hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-up">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-[#1E2B6B]">Mis Reservas</h2>
+          <p class="text-sm text-slate-500">Accedé al pase de Check-in digital con código de ingreso, Wi-Fi y manual.</p>
+        </div>
+      </div>
+      <div id="bookings-list" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== VISTA B: DETALLE DE LA PROPIEDAD ==================== -->
+    <section id="view-detalle" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-12 animate-fade-up">
+      <div id="detail-content">
+        <!-- Renderizado dinámicamente por JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VISTA C: CHECKOUT / CONFIRMAR Y PAGAR ==================== -->
+    <section id="view-checkout" class="view-section hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-up">
+      <div id="checkout-content">
+        <!-- Renderizado dinámicamente por JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VISTA D: CHECK-IN DIGITAL (MODO OSCURO CONTEXTUAL) ==================== -->
+    <section id="view-checkin" class="view-section hidden min-h-[calc(100vh-70px)] bg-[#0F172A] text-white py-6 px-4 sm:px-6 lg:px-8 animate-fade-up">
+      <div id="checkin-content" class="max-w-2xl mx-auto">
+        <!-- Renderizado dinámicamente por JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VISTA E: MODO ANFITRIÓN ==================== -->
+    <section id="view-anfitrion" class="view-section hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-up">
+      <!-- Calculadora de Ganancias -->
+      <div class="bg-[#1E2B6B] text-white rounded-2xl p-6 sm:p-8 shadow-lg mb-8 relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-[#0EA5E9]/20 blur-2xl pointer-events-none"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+          <div class="lg:col-span-6 space-y-5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#FBB03B] text-xs font-bold">
+              <i data-lucide="sun" class="w-3.5 h-3.5"></i> Calculadora de ingresos
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+              ¿Cuánto podés ganar alquilando tu pileta por hora?
+            </h2>
+            <p class="text-sm text-slate-200">
+              Monetizá los días que no la usás. Vos elegís los horarios, las reglas y el valor por hora.
+            </p>
+
+            <!-- Slider Horas por semana -->
+            <div class="space-y-2">
+              <div class="flex justify-between text-sm font-bold">
+                <span>Horas alquiladas por semana</span>
+                <span class="text-[#38BDF8]"><span id="calc-hours-val">12</span> hs / semana</span>
+              </div>
+              <input id="calc-hours" type="range" min="4" max="40" step="2" value="12" class="w-full pool-slider" oninput="updateEarningsCalculator()" />
+            </div>
+
+            <!-- Slider Precio por hora -->
+            <div class="space-y-2">
+              <div class="flex justify-between text-sm font-bold">
+                <span>Tu tarifa por hora</span>
+                <span class="text-[#FBB03B]" id="calc-price-val">$18.000 / hora</span>
+              </div>
+              <input id="calc-price" type="range" min="10000" max="50000" step="1000" value="18000" class="w-full pool-slider" oninput="updateEarningsCalculator()" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-6 text-center">
+            <p class="text-xs font-bold uppercase tracking-wider text-sky-200">Ganancia mensual estimada</p>
+            <p id="calc-monthly-total" class="text-4xl sm:text-5xl font-extrabold text-[#FBB03B] mt-2 tracking-tight">$864.000</p>
+            <p class="text-xs text-slate-200 mt-2">Calculado sobre 4 semanas al mes · Cobrás por Mercado Pago o transferencia</p>
+            <div class="mt-5 grid grid-cols-2 gap-3 text-left">
+              <div class="bg-white/10 rounded-xl p-3">
+                <p class="text-[11px] text-sky-200">Por temporada (3 meses)</p>
+                <p id="calc-season-total" class="text-lg font-extrabold text-white">$2.592.000</p>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <p class="text-[11px] text-sky-200">Comisión plataforma</p>
+                <p class="text-lg font-extrabold text-[#38BDF8]">0% primer mes</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario Paso a Paso para Publicar -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div>
+            <h3 class="text-xl font-extrabold text-[#1E2B6B]">Publicá tu pileta en 3 pasos</h3>
+            <p class="text-sm text-slate-500">Se publica al instante en el mapa y catálogo de Explorar.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="host-step-badge-1" class="px-3 py-1 rounded-full text-xs font-bold bg-[#1E2B6B] text-white">1. Espacio</span>
+            <span id="host-step-badge-2" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">2. Precio</span>
+            <span id="host-step-badge-3" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">3. Amenidades</span>
+          </div>
+        </div>
+
+        <form id="host-publish-form" onsubmit="submitNewProperty(event)" class="mt-6 space-y-6">
+          <!-- Paso 1 -->
+          <div id="host-step-1" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Título atractivo *</label>
+                <input id="host-title" type="text" required placeholder="Ej: Pileta con quincho en Salta Capital" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Barrio / Ciudad *</label>
+                <input id="host-location" type="text" required placeholder="Ej: San Lorenzo, Salta" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Tipo de espacio *</label>
+                <select id="host-type" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#0EA5E9]">
+                  <option value="Pileta + Quincho">Pileta + Quincho</option>
+                  <option value="Solo Pileta">Solo Pileta</option>
+                  <option value="Casa Completa">Casa Completa</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Zona para ubicar en el mapa</label>
+                <select id="host-zone-coords" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#0EA5E9]">
+                  <option value="-24.7821,-65.4232">Salta Capital</option>
+            <option value="-24.7319,-65.4704">San Lorenzo</option>
+            <option value="-24.7110,-65.4110">Vaqueros</option>
+            <option value="-24.9060,-65.4850">Cerrillos</option>
+            <option value="-24.7600,-65.4110">Tres Cerritos</option>
+            <option value="-24.6500,-65.3800">La Caldera</option>
+            <option value="-24.8270,-65.4190">Limache</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Descripción breve</label>
+              <textarea id="host-desc" rows="3" placeholder="Contá qué hace especial a tu pileta, el sol de la tarde, la privacidad del jardín..." class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]"></textarea>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" onclick="setHostStep(2)" class="px-6 py-3 rounded-full bg-[#1E2B6B] text-white text-sm font-bold hover:bg-[#2A3B8F] transition-colors">
+                Siguiente: Capacidad y Precio →
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 2 -->
+          <div id="host-step-2" class="hidden space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Capacidad máx.</label>
+                <input id="host-capacity" type="number" min="2" max="100" value="12" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Tamaño pileta</label>
+                <input id="host-pool-size" type="text" value="8m x 4m" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Baños</label>
+                <input id="host-baths" type="number" min="1" max="10" value="2" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Precio por hora (ARS)</label>
+                <input id="host-price" type="number" min="5000" step="500" value="18000" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-bold text-[#1E2B6B] focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Costo de limpieza único (ARS)</label>
+                <input id="host-cleaning" type="number" min="0" step="500" value="8000" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">Tu nombre (Anfitrión)</label>
+                <input id="host-name" type="text" placeholder="Tu nombre" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              </div>
+            </div>
+
+            <div>
+              <label for="host-whatsapp" class="block text-xs font-bold text-[#1E2B6B] mb-1.5">WhatsApp con código de país (opcional)</label>
+              <input id="host-whatsapp" type="tel" placeholder="Ej: 549387..." class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="flex justify-between">
+              <button type="button" onclick="setHostStep(1)" class="px-5 py-3 rounded-full border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50">
+                ← Volver
+              </button>
+              <button type="button" onclick="setHostStep(3)" class="px-6 py-3 rounded-full bg-[#1E2B6B] text-white text-sm font-bold hover:bg-[#2A3B8F] transition-colors">
+                Siguiente: Amenidades y Fotos →
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 3 -->
+          <div id="host-step-3" class="hidden space-y-5">
+            <div>
+              <label class="block text-xs font-bold text-[#1E2B6B] mb-2">Amenidades incluidas</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-[#0EA5E9] text-xs font-semibold">
+                  <input type="checkbox" name="host-amenity" value="Con Parrilla" checked class="accent-[#0EA5E9] w-4 h-4" /> Con Parrilla
+                </label>
+                <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-[#0EA5E9] text-xs font-semibold">
+                  <input type="checkbox" name="host-amenity" value="Climatizada" class="accent-[#0EA5E9] w-4 h-4" /> Climatizada
+                </label>
+                <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-[#0EA5E9] text-xs font-semibold">
+                  <input type="checkbox" name="host-amenity" value="Apta Eventos" class="accent-[#0EA5E9] w-4 h-4" /> Apta Eventos
+                </label>
+                <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-[#0EA5E9] text-xs font-semibold">
+                  <input type="checkbox" name="host-amenity" value="Estacionamiento" checked class="accent-[#0EA5E9] w-4 h-4" /> Estacionamiento
+                </label>
+                <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-[#0EA5E9] text-xs font-semibold">
+                  <input type="checkbox" name="host-amenity" value="Pet Friendly" class="accent-[#0EA5E9] w-4 h-4" /> Pet Friendly
+                </label>
+                <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-[#0EA5E9] text-xs font-semibold">
+                  <input type="checkbox" name="host-amenity" value="Wi-Fi" checked class="accent-[#0EA5E9] w-4 h-4" /> Wi-Fi alta vel.
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-[#1E2B6B] mb-1.5">URLs de fotos (separadas por coma)</label>
+              <input id="host-photos" type="text" value="https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=900&q=80, https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+              <p class="text-[11px] text-slate-400 mt-1">Dejá las fotos de muestra o pegá links de tus propias imágenes.</p>
+            </div>
+
+            <div class="flex justify-between pt-2">
+              <button type="button" onclick="setHostStep(2)" class="px-5 py-3 rounded-full border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50">
+                ← Volver
+              </button>
+              <button type="submit" class="px-7 py-3 rounded-full bg-[#E63946] hover:bg-[#FF4D5A] text-white text-sm font-extrabold shadow-md transition-all">
+                Publicar mi pileta ahora ✨
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== NAVEGACIÓN INFERIOR (MOBILE) ==================== -->
+  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around">
+    <button onclick="navigateTo('explorar')" data-nav="explorar" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-[#E63946]">
+      <i data-lucide="compass" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold">Explorar</span>
+    </button>
+    <button onclick="navigateTo('favoritos')" data-nav="favoritos" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+      <i data-lucide="heart" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Favoritos</span>
+    </button>
+    <button onclick="navigateTo('reservas')" data-nav="reservas" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+      <i data-lucide="ticket" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Mis Reservas</span>
+    </button>
+    <button onclick="navigateTo('anfitrion')" data-nav="anfitrion" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+      <i data-lucide="plus-circle" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Anfitrión</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL BUSCADOR MOBILE ==================== -->
+  <div id="mobile-search-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-[#1E2B6B]">Buscá tu pileta ideal</h3>
+        <button onclick="toggleMobileSearchModal(false)" class="p-2 rounded-full hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-[#1E2B6B] mb-1">¿Dónde? (Ciudad o Barrio)</label>
+          <input id="m-search-where" type="text" placeholder="Ej: Salta, Vaqueros, Cerrillos..." class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#1E2B6B] mb-1">¿Cuándo?</label>
+            <input id="m-search-when" type="date" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#1E2B6B] mb-1">¿Cuántas horas?</label>
+            <select id="m-search-hours" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#0EA5E9]">
+              <option value="2">2 horas</option>
+              <option value="4" selected>4 horas</option>
+              <option value="6">6 horas</option>
+              <option value="8">8 horas</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#1E2B6B] mb-1">¿Cuántas personas?</label>
+          <input id="m-search-guests" type="number" min="1" max="80" placeholder="Ej: 10" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0EA5E9]" />
+        </div>
+      </div>
+      <button onclick="applyMobileSearchModal()" class="w-full py-3.5 rounded-full bg-[#E63946] text-white font-extrabold text-sm shadow-md">
+        Buscar piletas
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed bottom-24 md:bottom-8 right-4 sm:right-8 z-50 bg-[#1E2B6B] text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold flex items-center gap-2.5 animate-fade-up">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-[#38BDF8]"></i>
+    <span id="toast-message">Listo</span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ES6+ ==================== -->
+  <script>
+    // =========================================================================
+    // 1. DATOS DE PRUEBA (MOCK DATA - 7 Propiedades de Verano en Argentina)
+    // =========================================================================
+    const DEFAULT_PROPERTIES = [
+      {
+        id: 'prop-1',
+        title: "Oasis con Quincho y Parrilla en Salta",
+        location: "Salta Capital",
+        zoneKeywords: ["salta", "capital", "centro"],
+        lat: -24.7821,
+        lng: -65.4232,
+        pricePerHour: 22000,
+        cleaningFee: 9500,
+        rating: 4.94,
+        reviewsCount: 48,
+        badge: 'Súper Anfitrión',
+        type: 'Pileta + Quincho',
+        baseCapacity: 8,
+        maxCapacity: 16,
+        extraGuestFeePerHour: 1800,
+        poolSize: '9m x 4.5m',
+        bathrooms: 2,
+        wifi: true,
+        categories: ['Pileta + Quincho', 'Con Parrilla', 'Estacionamiento', 'Climatizada'],
+        highlights: ['Quincho techado para 16 personas', 'Parrilla equipada con leña y carbón', 'Pileta climatizada a 29°C', 'Heladera exhibidora y freezer'],
+        description: "Jardín privado con deck, reposeras, ducha exterior y quincho cerrado. Ideal para pasar la tarde en Salta Capital.",
+        host: {
+          name: 'Lucía Fernández',
+          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
+          superhost: true,
+          responseTime: 'Responde en menos de 15 min',
+          whatsapp: ''
+        },
+        photosHost: [
+          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=1000&q=80'
+        ],
+        photosGuests: [
+          'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=1000&q=80'
+        ],
+        manual: {
+          checkinCode: '4829#',
+          wifiName: "Oasis_Salta_5G",
+          wifiPass: 'Verano2026!',
+          hours: 'Ingreso puntual en tu bloque horario. Tolerancia de salida 10 min.',
+          pump: 'El filtro se enciende automático de 07 a 09 hs. No tocar el tablero.',
+          music: 'Música ambiental permitida hasta las 21 hs (máx. 65 dB).',
+          includes: '6 reposeras, 10 toallones, hielo de cortesía, parlante Bluetooth JBL.'
+        }
+      },
+      {
+        id: 'prop-2',
+        title: "Casa Moderna con Pileta en San Lorenzo",
+        location: "San Lorenzo, Salta",
+        zoneKeywords: ["san lorenzo", "zona oeste", "salta"],
+        lat: -24.7319,
+        lng: -65.4704,
+        pricePerHour: 35000,
+        cleaningFee: 14000,
+        rating: 4.98,
+        reviewsCount: 62,
+        badge: 'Favorita de huéspedes',
+        type: 'Casa Completa',
+        baseCapacity: 10,
+        maxCapacity: 24,
+        extraGuestFeePerHour: 2500,
+        poolSize: '12m x 5m',
+        bathrooms: 3,
+        wifi: true,
+        categories: ['Casa Completa', 'Pileta + Quincho', 'Con Parrilla', 'Climatizada', 'Apta Eventos', 'Estacionamiento'],
+        highlights: ['Vista a las yungas', 'Galería con parrilla a gas y carbón', 'Climatizada todo el año', 'Cochera para 4 autos'],
+        description: "Casa con vista a las yungas, galería con parrilla y pileta climatizada. Espacio para encuentros tranquilos en familia.",
+        host: {
+          name: 'Santiago M.',
+          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+          superhost: true,
+          responseTime: 'Responde en menos de 10 min',
+          whatsapp: ''
+        },
+        photosHost: [
+          'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1000&q=80'
+        ],
+        photosGuests: [
+          'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80'
+        ],
+        manual: {
+          checkinCode: '9104*',
+          wifiName: "SanLorenzo_Pool",
+          wifiPass: 'SolYLago26',
+          hours: 'Anunciarse en guardia con DNI (autorización previa cargada).',
+          pump: 'Bomba silenciosa automática. Luz subacuática se enciende desde el living.',
+          music: 'Permitida dentro de la galería y jardín en volumen moderado.',
+          includes: '12 toallas, inflables, juego de vajilla completa para 20 personas.'
+        }
+      },
+      {
+        id: 'prop-3',
+        title: "Jardín Arbolado y Pileta Familiar en Vaqueros",
+        location: "Vaqueros, Salta",
+        zoneKeywords: ["vaqueros", "zona norte", "salta"],
+        lat: -24.711,
+        lng: -65.411,
+        pricePerHour: 15500,
+        cleaningFee: 7000,
+        rating: 4.86,
+        reviewsCount: 31,
+        badge: 'Súper Anfitrión',
+        type: 'Solo Pileta',
+        baseCapacity: 6,
+        maxCapacity: 12,
+        extraGuestFeePerHour: 1500,
+        poolSize: '8m x 4m',
+        bathrooms: 1,
+        wifi: true,
+        categories: ['Solo Pileta', 'Estacionamiento', 'Pet Friendly'],
+        highlights: ['Parque de 600m² con sombra natural', 'Acceso independiente por portón lateral', 'Pet Friendly (tu perro es bienvenido)', 'Estacionamiento en la entrada'],
+        description: "Espacio rodeado de árboles en Vaqueros, con acceso independiente al parque y baño vestuario.",
+        host: {
+          name: 'Carolina R.',
+          avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80',
+          superhost: true,
+          responseTime: 'Responde en 20 min',
+          whatsapp: ''
+        },
+        photosHost: [
+          'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1000&q=80'
+        ],
+        photosGuests: [
+          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1000&q=80'
+        ],
+        manual: {
+          checkinCode: '3371#',
+          wifiName: "Vaqueros_Jardin",
+          wifiPass: 'PiletaVerde',
+          hours: 'Portón lateral con cerradura numérica.',
+          pump: 'Mantener el skimmer libre de hojas con el sacahojas disponible.',
+          music: 'Espacio familiar tranquilo, volumen suave.',
+          includes: '4 reposeras, sombrilla grande, bebedero para mascotas.'
+        }
+      },
+      {
+        id: 'prop-4',
+        title: "Quinta de Verano con Quincho en Cerrillos",
+        location: "Cerrillos, Salta",
+        zoneKeywords: ["cerrillos", "zona sur", "salta"],
+        lat: -24.906,
+        lng: -65.485,
+        pricePerHour: 18500,
+        cleaningFee: 8500,
+        rating: 4.91,
+        reviewsCount: 54,
+        badge: 'Favorita de huéspedes',
+        type: 'Pileta + Quincho',
+        baseCapacity: 12,
+        maxCapacity: 30,
+        extraGuestFeePerHour: 1400,
+        poolSize: '11m x 5m',
+        bathrooms: 2,
+        wifi: true,
+        categories: ['Pileta + Quincho', 'Con Parrilla', 'Apta Eventos', 'Estacionamiento', 'Pet Friendly'],
+        highlights: ['Quincho abierto con mesa para 25', 'Parrilla + disco de arado', 'Cancha de tejo y metegol', 'Estacionamiento interno para 8 autos'],
+        description: "Quinta con parque verde, pileta, solárium y quincho amplio para compartir un día al aire libre.",
+        host: {
+          name: 'Diego & Valeria',
+          avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+          superhost: false,
+          responseTime: 'Responde en 30 min',
+          whatsapp: ''
+        },
+        photosHost: [
+          'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'
+        ],
+        photosGuests: [
+          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80'
+        ],
+        manual: {
+          checkinCode: '7740#',
+          wifiName: "Quinta_Cerrillos",
+          wifiPass: 'AsadoYPileta',
+          hours: 'Check-in flexible desde las 10:00 hs.',
+          pump: 'Filtrado automático nocturno.',
+          music: 'Permitida música hasta las 22 hs.',
+          includes: 'Metegol, 8 reposeras, carbón de bienvenida, freezer.'
+        }
+      },
+      {
+        id: 'prop-5',
+        title: "Pileta Climatizada y Solárium en Tres Cerritos",
+        location: "Tres Cerritos, Salta Capital",
+        zoneKeywords: ["tres cerritos", "salta", "capital"],
+        lat: -24.76,
+        lng: -65.411,
+        pricePerHour: 12500,
+        cleaningFee: 6000,
+        rating: 4.82,
+        reviewsCount: 27,
+        badge: 'Precio Súper',
+        type: 'Solo Pileta',
+        baseCapacity: 4,
+        maxCapacity: 8,
+        extraGuestFeePerHour: 1200,
+        poolSize: '7m x 3.5m',
+        bathrooms: 1,
+        wifi: true,
+        categories: ['Solo Pileta', 'Climatizada', 'Con Parrilla'],
+        highlights: ['Agua climatizada a 30°C', 'Parrilla móvil Chulengo', 'Acceso por calle asfaltada', 'Ideal grupos chicos o pareja'],
+        description: "Rincón luminoso en Tres Cerritos con pileta climatizada, reposeras y parrilla para grupos chicos.",
+        host: {
+          name: 'Tomás P.',
+          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
+          superhost: false,
+          responseTime: 'Responde en 1 hora',
+          whatsapp: ''
+        },
+        photosHost: [
+          'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1000&q=80'
+        ],
+        photosGuests: [
+          'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=1000&q=80'
+        ],
+        manual: {
+          checkinCode: '1290#',
+          wifiName: "TresCerritos_Pool",
+          wifiPass: 'AguaTibia26',
+          hours: 'Acceso por pasillo lateral.',
+          pump: 'Climatizador solar + bomba de calor activa.',
+          music: 'Parlante permitido hasta las 20:30 hs.',
+          includes: '4 toallas, 4 reposeras, mesita ratona.'
+        }
+      },
+      {
+        id: 'prop-6',
+        title: "Casa Quinta con Fogón en La Caldera",
+        location: "La Caldera, Salta",
+        zoneKeywords: ["la caldera", "zona norte", "salta"],
+        lat: -24.65,
+        lng: -65.38,
+        pricePerHour: 27000,
+        cleaningFee: 11000,
+        rating: 4.96,
+        reviewsCount: 39,
+        badge: 'Súper Anfitrión',
+        type: 'Casa Completa',
+        baseCapacity: 10,
+        maxCapacity: 20,
+        extraGuestFeePerHour: 2000,
+        poolSize: '10m x 5m',
+        bathrooms: 3,
+        wifi: true,
+        categories: ['Casa Completa', 'Pileta + Quincho', 'Con Parrilla', 'Estacionamiento', 'Pet Friendly', 'Apta Eventos'],
+        highlights: ['Casa completa con 2 livings', 'Quincho vidriado + parrilla', 'Sector fogonero para el atardecer', 'Parque cerrado Pet Friendly'],
+        description: "Casa quinta rodeada de naturaleza en La Caldera, con cocina equipada, fogón y pileta con solárium.",
+        host: {
+          name: 'Sofía & Julián',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+          superhost: true,
+          responseTime: 'Responde en menos de 10 min',
+          whatsapp: ''
+        },
+        photosHost: [
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1000&q=80'
+        ],
+        photosGuests: [
+          'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80'
+        ],
+        manual: {
+          checkinCode: '6502#',
+          wifiName: "LaCaldera_5G",
+          wifiPass: 'FogonYPileta',
+          hours: 'Check-in autónomo con cerradura inteligente.',
+          pump: 'Sistema automatizado.',
+          music: 'Equipo de sonido conectado por Bluetooth disponible.',
+          includes: 'Leña para fogón, toallas, cafetera Nespresso, reposeras.'
+        }
+      },
+      {
+        id: 'prop-7',
+        title: "Parque Privado con Pileta y Quincho en Limache",
+        location: "Limache, Salta Capital",
+        zoneKeywords: ["limache", "zona sur", "salta", "capital"],
+        lat: -24.827,
+        lng: -65.419,
+        pricePerHour: 14000,
+        cleaningFee: 6500,
+        rating: 4.89,
+        reviewsCount: 22,
+        badge: 'Favorita de huéspedes',
+        type: 'Pileta + Quincho',
+        baseCapacity: 8,
+        maxCapacity: 15,
+        extraGuestFeePerHour: 1300,
+        poolSize: '9m x 4m',
+        bathrooms: 2,
+        wifi: true,
+        categories: ['Pileta + Quincho', 'Con Parrilla', 'Estacionamiento', 'Pet Friendly'],
+        highlights: ['Acceso independiente', 'Quincho con barra y heladera', 'Parrilla amplia', 'Estacionamiento para 3 autos'],
+        description: "Lote arbolado en Limache con quincho y parrilla. Ideal para disfrutar en familia o con amigos.",
+        host: {
+          name: 'Mateo L.',
+          avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
+          superhost: true,
+          responseTime: 'Responde en 20 min',
+          whatsapp: ''
+        },
+        photosHost: [
+          'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80',
+          'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=1000&q=80'
+        ],
+        photosGuests: [
+          'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1000&q=80'
+        ],
+        manual: {
+          checkinCode: '8814#',
+          wifiName: "Limache_Quincho",
+          wifiPass: 'Limache2026',
+          hours: 'Ingreso por portón automático.',
+          pump: 'Automática.',
+          music: 'Permitida hasta las 21:30 hs.',
+          includes: 'Reposeras, juegos de mesa, hielo.'
+        }
+      }
+    ];
+
+    const CATEGORIES = [
+      { id: 'Todas', label: 'Todas', icon: 'sparkles' },
+      { id: 'Solo Pileta', label: 'Solo Pileta', icon: 'waves' },
+      { id: 'Pileta + Quincho', label: 'Pileta + Quincho', icon: 'utensils' },
+      { id: 'Casa Completa', label: 'Casa Completa', icon: 'home' },
+      { id: 'Con Parrilla', label: 'Con Parrilla', icon: 'flame' },
+      { id: 'Climatizada', label: 'Climatizada', icon: 'thermometer-sun' },
+      { id: 'Apta Eventos', label: 'Apta Eventos', icon: 'party-popper' },
+      { id: 'Estacionamiento', label: 'Estacionamiento', icon: 'car' },
+      { id: 'Pet Friendly', label: 'Pet Friendly', icon: 'paw-print' },
+    ];
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL & PERSISTENCIA (localStorage)
+    // =========================================================================
+    const STORAGE_KEYS = {
+      PROPERTIES: 'conpileta_properties_v1',
+      FAVORITES: 'conpileta_favorites_v1',
+      BOOKINGS: 'conpileta_bookings_v1',
+    };
+
+    const getUpcomingSaturday = () => {
+      const d = new Date();
+      const day = d.getDay();
+      const diff = (6 - day + 7) % 7 || 7;
+      d.setDate(d.getDate() + diff);
+      return d.toISOString().split('T')[0];
+    };
+
+    const DEFAULT_BOOKING = {
+      id: 'RES-9482',
+      propertyId: 'prop-1',
+      propertyTitle: 'Oasis con Quincho y Parrilla en Salta',
+      location: 'Salta Capital',
+      lat: -24.7821,
+      lng: -65.4232,
+      photo: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80',
+      date: getUpcomingSaturday(),
+      startTime: '14:00',
+      hours: 5,
+      guests: 10,
+      totalPaid: 130000,
+      paymentMode: 'Pago total (100%)',
+      status: 'Confirmada · Lista para Check-in',
+      manual: DEFAULT_PROPERTIES[0].manual
+    };
+
+    const state = {
+      currentView: 'explorar',
+      properties: [],
+      favorites: [],
+      bookings: [],
+      activeCategory: 'Todas',
+      filters: {
+        where: '',
+        date: getUpcomingSaturday(),
+        hours: 4,
+        guests: null,
+        amenities: [],
+        type: null
+      },
+      carouselIndex: {}, // { propId: 0 }
+      selectedPropertyId: 'prop-1',
+      detailPhotoTab: 'host', // 'host' | 'guests'
+      detailActivePhotoIdx: 0,
+      bookingDraft: {
+        propertyId: null,
+        date: getUpcomingSaturday(),
+        startTime: '13:00',
+        hours: 4,
+        guests: 8,
+        paymentMode: 'deposit30', // 'deposit30' | 'full100'
+      },
+      activeCheckinBookingId: null,
+      showDesktopMap: true,
+      showMobileMap: false,
+      mapInstance: null,
+      mapMarkers: {},
+    };
+
+    function loadPersistedState() {
+      try {
+        const savedProps = localStorage.getItem(STORAGE_KEYS.PROPERTIES);
+        state.properties = savedProps ? JSON.parse(savedProps) : [...DEFAULT_PROPERTIES];
+
+        const savedFavs = localStorage.getItem(STORAGE_KEYS.FAVORITES);
+        state.favorites = savedFavs ? JSON.parse(savedFavs) : ['prop-2'];
+
+        const savedBookings = localStorage.getItem(STORAGE_KEYS.BOOKINGS);
+        state.bookings = savedBookings ? JSON.parse(savedBookings) : [DEFAULT_BOOKING];
+      } catch (err) {
+        console.warn('Error leyendo localStorage, usando datos por defecto:', err);
+        state.properties = [...DEFAULT_PROPERTIES];
+        state.favorites = ['prop-2'];
+        state.bookings = [DEFAULT_BOOKING];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROPERTIES, JSON.stringify(state.properties));
+        localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(state.favorites));
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
+      } catch (err) {
+        console.warn('No se pudo guardar en localStorage:', err);
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILIDADES DE FORMATO Y UI
+    // =========================================================================
+    const formatARS = (amount) => {
+      return '$' + Math.round(amount).toLocaleString('es-AR');
+    };
+
+    const formatDateES = (isoDate) => {
+      if (!isoDate) return 'Fecha a definir';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      return date.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
+    };
+
+    const computeEndTime = (startTime, hours) => {
+      const [hh, mm] = startTime.split(':').map(Number);
+      const endH = (hh + Number(hours)) % 24;
+      return `${String(endH).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function updateNavBadges() {
+      const favBadge = document.getElementById('nav-fav-count');
+      if (favBadge) {
+        favBadge.textContent = state.favorites.length;
+        favBadge.classList.toggle('hidden', state.favorites.length === 0);
+      }
+      const resBadge = document.getElementById('nav-res-count');
+      if (resBadge) {
+        resBadge.textContent = state.bookings.length;
+      }
+    }
+
+    // =========================================================================
+    // 4. NAVEGACIÓN ENTRE VISTAS
+    // =========================================================================
+    function navigateTo(view, param = null) {
+      state.currentView = view;
+
+      // Ocultar todas las vistas
+      document.querySelectorAll('.view-section').forEach((el) => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${view}`);
+      if (target) target.classList.remove('hidden');
+
+      // Mostrar barra de categorías solo en explorar
+      const catWrapper = document.getElementById('category-bar-wrapper');
+      if (catWrapper) catWrapper.classList.toggle('hidden', view !== 'explorar');
+
+      // Actualizar estado activo de navegación móvil
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        const isCurrent = btn.dataset.nav === view;
+        btn.classList.toggle('text-[#E63946]', isCurrent);
+        btn.classList.toggle('text-slate-500', !isCurrent);
+      });
+
+      // Renderizar según vista
+      if (view === 'explorar') {
+        renderExplore();
+        setTimeout(() => {
+          if (state.mapInstance) state.mapInstance.invalidateSize();
+        }, 120);
+      } else if (view === 'favoritos') {
+        renderFavorites();
+      } else if (view === 'reservas') {
+        renderBookings();
+      } else if (view === 'detalle' && param) {
+        state.selectedPropertyId = param;
+        state.detailPhotoTab = 'host';
+        state.detailActivePhotoIdx = 0;
+        renderDetail(param);
+      } else if (view === 'checkout') {
+        renderCheckout();
+      } else if (view === 'checkin') {
+        if (param) state.activeCheckinBookingId = param;
+        renderCheckin();
+      } else if (view === 'anfitrion') {
+        updateEarningsCalculator();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // 5. FILTROS Y BUSCADOR INTELIGENTE (LENGUAJE NATURAL)
+    // =========================================================================
+    function renderCategoryBar() {
+      const bar = document.getElementById('category-bar');
+      bar.innerHTML = CATEGORIES.map((cat) => {
+        const active = state.activeCategory === cat.id;
+        return `
+          <button
+            onclick="selectCategory('${cat.id}')"
+            class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition-all ${
+              active
+                ? 'bg-[#0EA5E9] text-white border-[#0EA5E9] shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+            }"
+          >
+            <i data-lucide="${cat.icon}" class="w-3.5 h-3.5"></i>
+            <span>${cat.label}</span>
+          </button>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+
+    function selectCategory(catId) {
+      state.activeCategory = catId;
+      renderCategoryBar();
+      renderExplore();
+    }
+
+    function handleCapsuleSearchChange() {
+      state.filters.where = document.getElementById('search-where').value.trim();
+      state.filters.date = document.getElementById('search-when').value;
+      state.filters.hours = Number(document.getElementById('search-hours').value) || 4;
+      const g = document.getElementById('search-guests').value;
+      state.filters.guests = g ? Number(g) : null;
+      updateMobileSearchSummary();
+    }
+
+    function applyCapsuleSearch() {
+      handleCapsuleSearchChange();
+      renderParsedChips();
+      renderExplore();
+    }
+
+    function toggleMobileSearchModal(show) {
+      const modal = document.getElementById('mobile-search-modal');
+      if (show) {
+        document.getElementById('m-search-where').value = state.filters.where || '';
+        document.getElementById('m-search-when').value = state.filters.date || getUpcomingSaturday();
+        document.getElementById('m-search-hours').value = state.filters.hours || 4;
+        document.getElementById('m-search-guests').value = state.filters.guests || '';
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+      refreshIcons();
+    }
+
+    function applyMobileSearchModal() {
+      state.filters.where = document.getElementById('m-search-where').value.trim();
+      state.filters.date = document.getElementById('m-search-when').value;
+      state.filters.hours = Number(document.getElementById('m-search-hours').value) || 4;
+      const g = document.getElementById('m-search-guests').value;
+      state.filters.guests = g ? Number(g) : null;
+
+      // Sincronizar con desktop
+      document.getElementById('search-where').value = state.filters.where;
+      document.getElementById('search-when').value = state.filters.date;
+      document.getElementById('search-hours').value = state.filters.hours;
+      document.getElementById('search-guests').value = state.filters.guests || '';
+
+      updateMobileSearchSummary();
+      toggleMobileSearchModal(false);
+      renderParsedChips();
+      renderExplore();
+    }
+
+    function updateMobileSearchSummary() {
+      const sum = document.getElementById('mobile-search-summary');
+      const sub = document.getElementById('mobile-search-sub');
+      sum.textContent = state.filters.where ? `Piletas en ${state.filters.where}` : '¿Dónde querés nadar hoy?';
+      const parts = [];
+      if (state.filters.date) parts.push(formatDateES(state.filters.date));
+      parts.push(`${state.filters.hours} hs`);
+      if (state.filters.guests) parts.push(`${state.filters.guests} pers.`);
+      sub.textContent = parts.join(' · ');
+    }
+
+    function trySmartPreset(phrase) {
+      document.getElementById('smart-search-input').value = phrase;
+      runSmartSearch();
+    }
+
+    // Analizador de Lenguaje Natural
+    function runSmartSearch() {
+      const raw = document.getElementById('smart-search-input').value.trim();
+      if (!raw) {
+        clearAllFilters();
+        return;
+      }
+      const text = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+      // 1. Detectar zona
+      const knownZones = [
+        { match: ['san lorenzo'], label: 'San Lorenzo' },
+        { match: ['tres cerritos'], label: 'Tres Cerritos' },
+        { match: ['vaqueros'], label: 'Vaqueros' },
+        { match: ['cerrillos'], label: 'Cerrillos' },
+        { match: ['la caldera'], label: 'La Caldera' },
+        { match: ['limache'], label: 'Limache' },
+        { match: ['zona norte'], label: 'Zona Norte' },
+        { match: ['zona sur'], label: 'Zona Sur' },
+        { match: ['salta', 'capital'], label: 'Salta' }
+      ];
+      state.filters.where = '';
+      for (const z of knownZones) {
+        if (z.match.some((m) => text.includes(m))) {
+          state.filters.where = z.label;
+          break;
+        }
+      }
+
+      // 2. Detectar cantidad de personas ("10 personas", "para 12", "8 amigos")
+      const guestsMatch = text.match(/(?:para\s*)?(\d{1,2})\s*(?:personas?|invitados?|amigos?|adultos?|chicos?)/);
+      if (guestsMatch) {
+        state.filters.guests = Number(guestsMatch[1]);
+      }
+
+      // 3. Detectar fecha ("hoy", "mañana", "sabado", "domingo")
+      const today = new Date();
+      if (text.includes('hoy')) {
+        state.filters.date = today.toISOString().split('T')[0];
+      } else if (text.includes('manana')) {
+        const tom = new Date(today);
+        tom.setDate(tom.getDate() + 1);
+        state.filters.date = tom.toISOString().split('T')[0];
+      } else if (text.includes('sabado')) {
+        state.filters.date = getUpcomingSaturday();
+      } else if (text.includes('domingo')) {
+        const d = new Date();
+        const diff = (0 - d.getDay() + 7) % 7 || 7;
+        d.setDate(d.getDate() + diff);
+        state.filters.date = d.toISOString().split('T')[0];
+      }
+
+      // 4. Detectar amenidades y tipo
+      const detectedAmenities = [];
+      if (text.includes('quincho')) detectedAmenities.push('Pileta + Quincho');
+      if (text.includes('parrilla') || text.includes('asado')) detectedAmenities.push('Con Parrilla');
+      if (text.includes('climatizada') || text.includes('calefaccionada')) detectedAmenities.push('Climatizada');
+      if (text.includes('evento') || text.includes('cumple')) detectedAmenities.push('Apta Eventos');
+      if (text.includes('estacionamiento') || text.includes('cochera') || text.includes('auto')) detectedAmenities.push('Estacionamiento');
+      if (text.includes('perro') || text.includes('mascota') || text.includes('pet')) detectedAmenities.push('Pet Friendly');
+      if (text.includes('casa completa')) detectedAmenities.push('Casa Completa');
+      if (text.includes('solo pileta')) detectedAmenities.push('Solo Pileta');
+
+      state.filters.amenities = detectedAmenities;
+      state.activeCategory = detectedAmenities.length === 1 ? detectedAmenities[0] : 'Todas';
+
+      // Sincronizar campos visuales
+      document.getElementById('search-where').value = state.filters.where;
+      document.getElementById('search-when').value = state.filters.date || '';
+      document.getElementById('search-guests').value = state.filters.guests || '';
+      updateMobileSearchSummary();
+
+      renderCategoryBar();
+      renderParsedChips();
+      renderExplore();
+      showToast('Filtros aplicados desde tu búsqueda');
+    }
+
+    function renderParsedChips() {
+      const bar = document.getElementById('parsed-filters-bar');
+      const container = document.getElementById('parsed-chips-container');
+      const chips = [];
+
+      if (state.filters.where) {
+        chips.push({ key: 'where', label: `Zona: ${state.filters.where}` });
+      }
+      if (state.filters.date) {
+        chips.push({ key: 'date', label: `Fecha: ${formatDateES(state.filters.date)}` });
+      }
+      if (state.filters.guests) {
+        chips.push({ key: 'guests', label: `Personas: ${state.filters.guests}` });
+      }
+      state.filters.amenities.forEach((am) => {
+        chips.push({ key: `amenity:${am}`, label: am });
+      });
+
+      if (chips.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      container.innerHTML = chips.map((c) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-[#0EA5E9]/40 text-[#1E2B6B] text-xs font-bold">
+          ${c.label}
+          <button onclick="removeParsedFilter('${c.key}')" class="hover:text-[#E63946] font-extrabold ml-0.5" aria-label="Quitar filtro">×</button>
+        </span>
+      `).join('');
+    }
+
+    function removeParsedFilter(key) {
+      if (key === 'where') {
+        state.filters.where = '';
+        document.getElementById('search-where').value = '';
+      } else if (key === 'date') {
+        state.filters.date = '';
+        document.getElementById('search-when').value = '';
+      } else if (key === 'guests') {
+        state.filters.guests = null;
+        document.getElementById('search-guests').value = '';
+      } else if (key.startsWith('amenity:')) {
+        const am = key.replace('amenity:', '');
+        state.filters.amenities = state.filters.amenities.filter((a) => a !== am);
+      }
+      updateMobileSearchSummary();
+      renderParsedChips();
+      renderExplore();
+    }
+
+    function clearAllFilters() {
+      state.activeCategory = 'Todas';
+      state.filters = { where: '', date: '', hours: 4, guests: null, amenities: [], type: null };
+      document.getElementById('smart-search-input').value = '';
+      document.getElementById('search-where').value = '';
+      document.getElementById('search-when').value = '';
+      document.getElementById('search-guests').value = '';
+      updateMobileSearchSummary();
+      renderCategoryBar();
+      renderParsedChips();
+      renderExplore();
+    }
+
+    function getFilteredProperties() {
+      const normalize = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const query = normalize(state.filters.where).trim();
+      return state.properties.filter(p => {
+        const location = normalize(p.location);
+        const keywords = (p.zoneKeywords || []).map(normalize);
+        const locality = query.split(',')[0].trim();
+        if (query && !location.includes(query) && !location.includes(locality) && !keywords.some(k => k.includes(locality))) return false;
+        if (state.filters.guests && p.maxCapacity < state.filters.guests) return false;
+        if (state.filters.amenities.length && !state.filters.amenities.every(am => p.type === am || (p.categories || []).includes(am))) return false;
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // 6. RENDER EXPLORAR (TARJETAS + CARRUSEL + MAPA LEAFLET)
+    // =========================================================================
+    function createPropertyCardHTML(p) {
+      const isFav = state.favorites.includes(p.id);
+      const idx = state.carouselIndex[p.id] || 0;
+      const photos = p.photosHost || [];
+      const currentPhoto = photos[idx % photos.length] || photos[0];
+
+      return `
+        <article id="card-${p.id}" class="property-card group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col">
+          <!-- Carrusel de Fotos -->
+          <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer" onclick="navigateTo('detalle', '${p.id}')">
+            <img id="card-img-${p.id}" src="${currentPhoto}" alt="${p.title}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+
+            <!-- Badge Superior Izquierdo -->
+            ${p.badge ? `
+              <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold shadow-sm ${
+                p.badge.includes('Súper')
+                  ? 'bg-white/95 text-[#1E2B6B]'
+                  : 'bg-[#FBB03B] text-[#1E2B6B]'
+              }">
+                <i data-lucide="award" class="w-3 h-3 text-[#E63946]"></i>
+                ${p.badge}
+              </span>
+            ` : ''}
+
+            <!-- Botón Corazón Favorito -->
+            <button
+              onclick="event.stopPropagation(); toggleFavorite('${p.id}')"
+              class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition-transform"
+              aria-label="Guardar en favoritos"
+            >
+              <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-[#E63946] text-[#E63946]' : 'text-slate-700'}"></i>
+            </button>
+
+            <!-- Controles Carrusel -->
+            ${photos.length > 1 ? `
+              <button
+                onclick="event.stopPropagation(); cycleCardPhoto('${p.id}', -1)"
+                class="opacity-0 group-hover:opacity-100 absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 text-[#1E2B6B] flex items-center justify-center shadow transition-opacity"
+                aria-label="Foto anterior"
+              >
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button
+                onclick="event.stopPropagation(); cycleCardPhoto('${p.id}', 1)"
+                class="opacity-0 group-hover:opacity-100 absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 text-[#1E2B6B] flex items-center justify-center shadow transition-opacity"
+                aria-label="Foto siguiente"
+              >
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+              <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+                ${photos.map((_, i) => `
+                  <span class="w-1.5 h-1.5 rounded-full transition-all ${i === (idx % photos.length) ? 'bg-white w-3' : 'bg-white/60'}"></span>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Cuerpo de la Tarjeta -->
+          <div class="p-4 flex-1 flex flex-col justify-between cursor-pointer" onclick="navigateTo('detalle', '${p.id}')">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-xs font-bold text-[#0EA5E9] flex items-center gap-1">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                  ${p.location}
+                </p>
+                <div class="flex items-center gap-1 shrink-0">
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-[#FBB03B] text-[#FBB03B]"></i>
+                  <span class="text-xs font-extrabold text-[#1E2B6B]">${p.rating.toFixed(2)}</span>
+                  <span class="text-[11px] text-slate-400">(${p.reviewsCount})</span>
+                </div>
+              </div>
+
+              <h3 class="mt-1.5 text-base font-extrabold text-[#1E2B6B] leading-snug line-clamp-2 group-hover:text-[#0EA5E9] transition-colors">
+                ${p.title}
+              </h3>
+
+              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500">
+                <span class="inline-flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-full">
+                  <i data-lucide="users" class="w-3 h-3 text-[#1E2B6B]"></i> Hasta ${p.maxCapacity} pers.
+                </span>
+                <span class="inline-flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-full">
+                  <i data-lucide="waves" class="w-3 h-3 text-[#0EA5E9]"></i> ${p.poolSize}
+                </span>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div>
+                <span class="text-lg font-extrabold text-[#1E2B6B]">${formatARS(p.pricePerHour)}</span>
+                <span class="text-xs font-medium text-slate-500"> / hora</span>
+              </div>
+              <span class="text-xs font-bold text-[#E63946] group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
+                Ver pileta <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function cycleCardPhoto(propId, delta) {
+      const prop = state.properties.find((p) => p.id === propId);
+      if (!prop) return;
+      const len = prop.photosHost.length;
+      const current = state.carouselIndex[propId] || 0;
+      state.carouselIndex[propId] = (current + delta + len) % len;
+      renderExplore(false); // Re-render cards without resetting map zoom
+    }
+
+    function toggleFavorite(propId) {
+      const exists = state.favorites.includes(propId);
+      if (exists) {
+        state.favorites = state.favorites.filter((id) => id !== propId);
+        showToast('Eliminada de favoritos');
+      } else {
+        state.favorites.push(propId);
+        showToast('Guardada en favoritos');
+      }
+      saveState();
+      updateNavBadges();
+
+      if (state.currentView === 'explorar') renderExplore(false);
+      else if (state.currentView === 'favoritos') renderFavorites();
+      else if (state.currentView === 'detalle') renderDetail(propId);
+    }
+
+    function renderExplore(updateMapBounds = true) {
+      const filtered = getFilteredProperties();
+      document.getElementById('results-count').textContent = filtered.length;
+      document.getElementById('results-label').textContent = filtered.length === 1 ? 'pileta disponible por hora' : 'piletas disponibles por hora';
+
+      const grid = document.getElementById('properties-grid');
+      const empty = document.getElementById('empty-state');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        grid.innerHTML = filtered.map(createPropertyCardHTML).join('');
+      }
+
+      refreshIcons();
+      updateMapPins(filtered, updateMapBounds);
+    }
+
+    // =========================================================================
+    // 7. MAPA INTERACTIVO (LEAFLET.JS)
+    // =========================================================================
+    function initMap() {
+      if (state.mapInstance || typeof PoolMap === 'undefined') return;
+      const el = document.getElementById('explore-map');
+      if (!el) return;
+      state.mapInstance = new PoolMap(el, p => {
+        closeMapPreview();
+        highlightPropertyCard(p.id, false);
+        showMapPreview(p);
+      });
+    }
+
+    function updateMapPins(properties, fitBounds = true) {
+      document.getElementById('map-result-count').textContent = properties.length + (properties.length === 1 ? ' espacio' : ' espacios');
+      closeMapPreview();
+      if (!state.mapInstance) initMap();
+      if (state.mapInstance) state.mapInstance.setItems(properties, fitBounds);
+    }
+
+    function closeMapPreview() {
+      document.getElementById('map-preview').hidden = true;
+      document.getElementById('map-shell').classList.remove('has-preview');
+      document.querySelectorAll('.price-pin.active').forEach(pin => pin.classList.remove('active'));
+    }
+    function showMapPreview(p) {
+      const preview = document.getElementById('map-preview');
+      document.getElementById('map-preview-image').src = p.photosHost[0];
+      document.getElementById('map-preview-location').textContent = p.location;
+      document.getElementById('map-preview-title').textContent = p.title + ' · ' + formatARS(p.pricePerHour) + '/h';
+      document.getElementById('map-preview-link').onclick = () => navigateTo('detalle', p.id);
+      preview.hidden = false;
+      document.getElementById('map-shell').classList.add('has-preview');
+    }
+    function fitVisibleMap() {
+      closeMapPreview();
+      if (!state.mapInstance) return;
+      const points = getFilteredProperties().map(p => [p.lat, p.lng]);
+      if (points.length) state.mapInstance.fitBounds(points);
+    }
+
+    function highlightPropertyCard(propId, scroll = true) {
+      document.querySelectorAll('.price-pin').forEach((el) => el.classList.remove('active'));
+      const pin = document.getElementById(`pin-${propId}`);
+      if (pin) pin.classList.add('active');
+
+      document.querySelectorAll('.property-card').forEach((card) => {
+        card.classList.remove('ring-2', 'ring-[#E63946]', 'shadow-lg');
+      });
+      const card = document.getElementById(`card-${propId}`);
+      if (card) {
+        card.classList.add('ring-2', 'ring-[#E63946]', 'shadow-lg');
+        if (scroll && !state.showMobileMap) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function toggleDesktopMap() {
+      state.showDesktopMap = !state.showDesktopMap;
+      const propCol = document.getElementById('properties-column');
+      const mapCol = document.getElementById('map-column');
+      const grid = document.getElementById('properties-grid');
+      const label = document.getElementById('desktop-map-toggle-label');
+
+      if (state.showDesktopMap) {
+        mapCol.classList.remove('hidden');
+        propCol.className = 'lg:col-span-7';
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-5';
+        label.textContent = 'Ocultar mapa';
+        setTimeout(() => state.mapInstance && state.mapInstance.invalidateSize(), 150);
+      } else {
+        mapCol.classList.add('hidden');
+        propCol.className = 'lg:col-span-12';
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6';
+        label.textContent = 'Mostrar mapa';
+      }
+    }
+
+    function toggleMobileMap(forceState = null) {
+      state.showMobileMap = forceState !== null ? forceState : !state.showMobileMap;
+      const propCol = document.getElementById('properties-column');
+      const mapCol = document.getElementById('map-column');
+      const fabText = document.getElementById('mobile-map-fab-text');
+
+      if (state.showMobileMap) {
+        propCol.classList.add('hidden', 'lg:block');
+        mapCol.classList.remove('hidden');
+        fabText.textContent = 'Lista';
+        setTimeout(() => {
+          if (!state.mapInstance) initMap();
+          if (!state.mapInstance) return;
+          state.mapInstance.invalidateSize();
+          updateMapPins(getFilteredProperties(), true);
+        }, 120);
+      } else {
+        propCol.classList.remove('hidden');
+        mapCol.classList.add('hidden', 'lg:block');
+        fabText.textContent = 'Mapa';
+      }
+    }
+
+    // =========================================================================
+    // 8. VISTA: FAVORITOS
+    // =========================================================================
+    function renderFavorites() {
+      const favProps = state.properties.filter((p) => state.favorites.includes(p.id));
+      const grid = document.getElementById('favorites-grid');
+      const empty = document.getElementById('favorites-empty');
+
+      if (favProps.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        grid.innerHTML = favProps.map(createPropertyCardHTML).join('');
+      }
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // 9. VISTA B: DETALLE DE LA PROPIEDAD + MÓDULO DE RESERVA
+    // =========================================================================
+    function renderDetail(propId) {
+      const p = state.properties.find((item) => item.id === propId);
+      if (!p) return navigateTo('explorar');
+
+      // Inicializar borrador de reserva si cambió de propiedad
+      if (state.bookingDraft.propertyId !== p.id) {
+        state.bookingDraft.propertyId = p.id;
+        state.bookingDraft.date = state.filters.date || getUpcomingSaturday();
+        state.bookingDraft.hours = Math.max(2, state.filters.hours || 4);
+        state.bookingDraft.guests = Math.min(p.maxCapacity, state.filters.guests || p.baseCapacity);
+      }
+
+      const isFav = state.favorites.includes(p.id);
+      const photos = state.detailPhotoTab === 'guests' && p.photosGuests?.length ? p.photosGuests : p.photosHost;
+      const activeImg = photos[state.detailActivePhotoIdx % photos.length] || photos[0];
+
+      // Bloque "Coincide con tu búsqueda"
+      const matchItems = [
+        ...p.highlights,
+        ...(state.filters.guests ? [`Capacidad confirmada para ${state.filters.guests} personas`] : [])
+      ].slice(0, 4);
+
+      const container = document.getElementById('detail-content');
+      container.innerHTML = `
+        <!-- Botón volver + acciones -->
+        <div class="flex items-center justify-between mb-4">
+          <button onclick="navigateTo('explorar')" class="inline-flex items-center gap-2 text-sm font-bold text-[#1E2B6B] hover:text-[#0EA5E9] transition-colors">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver a explorar
+          </button>
+          <button onclick="toggleFavorite('${p.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 text-xs font-bold hover:bg-slate-50">
+            <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-[#E63946] text-[#E63946]' : 'text-slate-600'}"></i>
+            ${isFav ? 'Guardado' : 'Guardar'}
+          </button>
+        </div>
+
+        <!-- Título y ubicación -->
+        <div class="mb-5">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-3 py-1 rounded-full bg-sky-50 text-[#0EA5E9] text-xs font-extrabold">${p.type}</span>
+            ${p.badge ? `<span class="px-3 py-1 rounded-full bg-amber-50 text-[#1E2B6B] text-xs font-extrabold inline-flex items-center gap-1"><i data-lucide="award" class="w-3.5 h-3.5 text-[#FBB03B]"></i> ${p.badge}</span>` : ''}
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1E2B6B]">${p.title}</h1>
+          <div class="mt-2 flex flex-wrap items-center gap-4 text-sm text-slate-600 font-medium">
+            <span class="inline-flex items-center gap-1 font-bold text-[#1E2B6B]">
+              <i data-lucide="star" class="w-4 h-4 fill-[#FBB03B] text-[#FBB03B]"></i>
+              ${p.rating.toFixed(2)} <span class="text-slate-400 font-normal">(${p.reviewsCount} reseñas)</span>
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <i data-lucide="map-pin" class="w-4 h-4 text-[#0EA5E9]"></i> ${p.location}
+            </span>
+          </div>
+        </div>
+
+        <!-- Galería Inmersiva con Pestañas -->
+        <div class="mb-8">
+          <div class="flex items-center gap-2 mb-3">
+            <button onclick="switchDetailPhotoTab('host')" class="px-4 py-2 rounded-full text-xs font-bold transition-colors ${state.detailPhotoTab === 'host' ? 'bg-[#1E2B6B] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+              Fotos del anfitrión (${p.photosHost.length})
+            </button>
+            <button onclick="switchDetailPhotoTab('guests')" class="px-4 py-2 rounded-full text-xs font-bold transition-colors ${state.detailPhotoTab === 'guests' ? 'bg-[#1E2B6B] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+              Fotos de huéspedes (${(p.photosGuests || []).length})
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-8 aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100">
+              <img src="${activeImg}" alt="${p.title}" class="w-full h-full object-cover" />
+            </div>
+            <div class="md:col-span-4 grid grid-cols-3 md:grid-cols-1 gap-3">
+              ${photos.slice(0, 3).map((img, i) => `
+                <button onclick="selectDetailPhoto(${i})" class="aspect-[16/9] md:aspect-[16/8] rounded-2xl overflow-hidden border-2 transition-all ${i === (state.detailActivePhotoIdx % photos.length) ? 'border-[#0EA5E9]' : 'border-transparent opacity-80 hover:opacity-100'}">
+                  <img src="${img}" alt="Vista ${i + 1}" class="w-full h-full object-cover" />
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Layout 2 Columnas: Info + Tarjeta Sticky de Reserva -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Columna Izquierda -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Resumen con iconos clave -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-100">
+                <i data-lucide="users" class="w-5 h-5 text-[#1E2B6B] mb-1.5"></i>
+                <p class="text-xs text-slate-500">Capacidad máx.</p>
+                <p class="text-sm font-extrabold text-[#1E2B6B]">${p.maxCapacity} personas</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-100">
+                <i data-lucide="waves" class="w-5 h-5 text-[#0EA5E9] mb-1.5"></i>
+                <p class="text-xs text-slate-500">Tamaño pileta</p>
+                <p class="text-sm font-extrabold text-[#1E2B6B]">${p.poolSize}</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-100">
+                <i data-lucide="bath" class="w-5 h-5 text-[#1E2B6B] mb-1.5"></i>
+                <p class="text-xs text-slate-500">Baños / Vestuario</p>
+                <p class="text-sm font-extrabold text-[#1E2B6B]">${p.bathrooms} ${p.bathrooms === 1 ? 'baño' : 'baños'}</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-100">
+                <i data-lucide="utensils" class="w-5 h-5 text-[#0EA5E9] mb-1.5"></i>
+                <p class="text-xs text-slate-500">Quincho</p>
+                <p class="text-sm font-extrabold text-[#1E2B6B]">${p.categories.includes('Pileta + Quincho') ? 'Incluido' : 'Sector jardín'}</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-100">
+                <i data-lucide="flame" class="w-5 h-5 text-[#E63946] mb-1.5"></i>
+                <p class="text-xs text-slate-500">Parrilla</p>
+                <p class="text-sm font-extrabold text-[#1E2B6B]">${p.categories.includes('Con Parrilla') ? 'Equipada' : 'No incluye'}</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-100">
+                <i data-lucide="wifi" class="w-5 h-5 text-[#0EA5E9] mb-1.5"></i>
+                <p class="text-xs text-slate-500">Conectividad</p>
+                <p class="text-sm font-extrabold text-[#1E2B6B]">${p.wifi ? 'Wi-Fi Alta Vel.' : 'Sin Wi-Fi'}</p>
+              </div>
+            </div>
+
+            <!-- Bloque "Coincide con tu búsqueda" -->
+            <div class="p-5 rounded-2xl bg-sky-50/70 border border-[#0EA5E9]/25">
+              <h3 class="text-sm font-extrabold text-[#1E2B6B] mb-3 flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-[#0EA5E9]"></i>
+                Coincide con tu búsqueda
+              </h3>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${matchItems.map((item) => `
+                  <li class="flex items-start gap-2 text-sm font-semibold text-slate-700">
+                    <span class="text-[#0EA5E9] font-extrabold">✓</span>
+                    <span>${item}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+
+            <!-- Descripción -->
+            <div>
+              <h3 class="text-lg font-extrabold text-[#1E2B6B] mb-2">Sobre este espacio</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">${p.description}</p>
+            </div>
+
+            <!-- Anfitrión + WhatsApp -->
+            <div class="p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <img src="${p.host.avatar}" alt="${p.host.name}" class="w-12 h-12 rounded-full object-cover border-2 border-white shadow-sm" />
+                <div>
+                  <p class="text-sm font-extrabold text-[#1E2B6B]">Anfitrión: ${p.host.name}</p>
+                  <p class="text-xs text-slate-500">${p.host.responseTime}</p>
+                </div>
+              </div>
+              <a
+                style="${p.host.whatsapp ? '' : 'display:none'}"
+                href="https://wa.me/${p.host.whatsapp}?text=${encodeURIComponent(`Hola ${p.host.name}! Vi tu espacio "${p.title}" en conpileta.com y quería consultar disponibilidad.`)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm transition-colors"
+              >
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                Consultar por WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Módulo de Reserva -->
+          <div class="lg:col-span-5 lg:sticky lg:top-28">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-5">
+              <div class="flex items-baseline justify-between">
+                <div>
+                  <span class="text-2xl font-extrabold text-[#1E2B6B]">${formatARS(p.pricePerHour)}</span>
+                  <span class="text-sm text-slate-500"> / hora</span>
+                </div>
+                <span class="text-xs font-bold text-[#0EA5E9] bg-sky-50 px-3 py-1 rounded-full">Mínimo 2 hs</span>
+              </div>
+
+              <!-- Selectores -->
+              <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Fecha</label>
+                    <input id="book-date" type="date" value="${state.bookingDraft.date}" onchange="updateBookingDraft('date', this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-[#1E2B6B] focus:outline-none focus:border-[#0EA5E9]" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Hora inicio</label>
+                    <select id="book-start" onchange="updateBookingDraft('startTime', this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-[#1E2B6B] bg-white focus:outline-none focus:border-[#0EA5E9]">
+                      ${['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map((t) => `
+                        <option value="${t}" ${state.bookingDraft.startTime === t ? 'selected' : ''}>${t} hs</option>
+                      `).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Cantidad de Horas -->
+                <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+                  <div>
+                    <p class="text-xs font-bold text-[#1E2B6B]">Cantidad de horas</p>
+                    <p id="book-time-range" class="text-[11px] text-slate-500"></p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button type="button" onclick="stepBookingHours(-1)" class="w-8 h-8 rounded-full border border-slate-200 font-bold text-[#1E2B6B] hover:bg-slate-100">-</button>
+                    <span id="book-hours-val" class="text-sm font-extrabold text-[#1E2B6B] w-10 text-center"></span>
+                    <button type="button" onclick="stepBookingHours(1)" class="w-8 h-8 rounded-full border border-slate-200 font-bold text-[#1E2B6B] hover:bg-slate-100">+</button>
+                  </div>
+                </div>
+
+                <!-- Cantidad de Invitados -->
+                <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+                  <div>
+                    <p class="text-xs font-bold text-[#1E2B6B]">Invitados</p>
+                    <p class="text-[11px] text-slate-500">Base ${p.baseCapacity} pers. · Máx ${p.maxCapacity}</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button type="button" onclick="stepBookingGuests(-1)" class="w-8 h-8 rounded-full border border-slate-200 font-bold text-[#1E2B6B] hover:bg-slate-100">-</button>
+                    <span id="book-guests-val" class="text-sm font-extrabold text-[#1E2B6B] w-8 text-center"></span>
+                    <button type="button" onclick="stepBookingGuests(1)" class="w-8 h-8 rounded-full border border-slate-200 font-bold text-[#1E2B6B] hover:bg-slate-100">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Desglose Transparente -->
+              <div id="book-breakdown" class="pt-3 border-t border-slate-100 space-y-2 text-sm"></div>
+
+              <button onclick="navigateTo('checkout')" class="w-full py-3.5 rounded-full bg-[#E63946] hover:bg-[#FF4D5A] text-white font-extrabold text-sm shadow-md transition-all active:scale-[0.99]">
+                Reservar ahora
+              </button>
+              <p class="text-center text-[11px] text-slate-400">Podés elegir pagar solo una seña del 30% en el siguiente paso.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra Sticky Inferior en Mobile para Reservar -->
+        <div class="lg:hidden fixed bottom-16 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between shadow-lg">
+          <div>
+            <p id="mobile-sticky-total" class="text-base font-extrabold text-[#1E2B6B]"></p>
+            <p id="mobile-sticky-sub" class="text-[11px] text-slate-500"></p>
+          </div>
+          <button onclick="navigateTo('checkout')" class="px-6 py-2.5 rounded-full bg-[#E63946] text-white text-sm font-extrabold shadow-sm">
+            Reservar ahora
+          </button>
+        </div>
+      `;
+
+      recalcBookingBreakdown();
+      refreshIcons();
+    }
+
+    function switchDetailPhotoTab(tab) {
+      state.detailPhotoTab = tab;
+      state.detailActivePhotoIdx = 0;
+      renderDetail(state.selectedPropertyId);
+    }
+
+    function selectDetailPhoto(idx) {
+      state.detailActivePhotoIdx = idx;
+      renderDetail(state.selectedPropertyId);
+    }
+
+    function updateBookingDraft(field, value) {
+      state.bookingDraft[field] = value;
+      recalcBookingBreakdown();
+    }
+
+    function stepBookingHours(delta) {
+      const next = Math.max(2, Math.min(12, state.bookingDraft.hours + delta));
+      state.bookingDraft.hours = next;
+      recalcBookingBreakdown();
+    }
+
+    function stepBookingGuests(delta) {
+      const p = state.properties.find((item) => item.id === state.selectedPropertyId);
+      if (!p) return;
+      const next = Math.max(1, Math.min(p.maxCapacity, state.bookingDraft.guests + delta));
+      state.bookingDraft.guests = next;
+      recalcBookingBreakdown();
+    }
+
+    function calculatePricing(p, draft) {
+      const baseTotal = p.pricePerHour * draft.hours;
+      const extraGuests = Math.max(0, draft.guests - p.baseCapacity);
+      const extraTotal = extraGuests * p.extraGuestFeePerHour * draft.hours;
+      const cleaning = p.cleaningFee;
+      const serviceFee = Math.round((baseTotal + extraTotal) * 0.10);
+      const grandTotal = baseTotal + extraTotal + cleaning + serviceFee;
+      return { baseTotal, extraGuests, extraTotal, cleaning, serviceFee, grandTotal };
+    }
+
+    function recalcBookingBreakdown() {
+      const p = state.properties.find((item) => item.id === state.selectedPropertyId);
+      if (!p) return;
+      const d = state.bookingDraft;
+      const calc = calculatePricing(p, d);
+
+      const hoursEl = document.getElementById('book-hours-val');
+      const rangeEl = document.getElementById('book-time-range');
+      const guestsEl = document.getElementById('book-guests-val');
+      const breakdownEl = document.getElementById('book-breakdown');
+
+      if (hoursEl) hoursEl.textContent = `${d.hours} hs`;
+      if (rangeEl) rangeEl.textContent = `${d.startTime} a ${computeEndTime(d.startTime, d.hours)} hs`;
+      if (guestsEl) guestsEl.textContent = d.guests;
+
+      if (breakdownEl) {
+        breakdownEl.innerHTML = `
+          <div class="flex justify-between text-slate-600">
+            <span>${formatARS(p.pricePerHour)} × ${d.hours} horas</span>
+            <span class="font-semibold">${formatARS(calc.baseTotal)}</span>
+          </div>
+          ${calc.extraGuests > 0 ? `
+            <div class="flex justify-between text-amber-700">
+              <span>Recargo ${calc.extraGuests} inv. extra (${d.hours} hs)</span>
+              <span class="font-semibold">${formatARS(calc.extraTotal)}</span>
+            </div>
+          ` : ''}
+          <div class="flex justify-between text-slate-600">
+            <span>Limpieza</span>
+            <span class="font-semibold">${formatARS(calc.cleaning)}</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Tarifa de servicio (10%)</span>
+            <span class="font-semibold">${formatARS(calc.serviceFee)}</span>
+          </div>
+          <div class="flex justify-between text-base font-extrabold text-[#1E2B6B] pt-2 border-t border-slate-100">
+            <span>Total</span>
+            <span>${formatARS(calc.grandTotal)}</span>
+          </div>
+        `;
+      }
+
+      const mTotal = document.getElementById('mobile-sticky-total');
+      const mSub = document.getElementById('mobile-sticky-sub');
+      if (mTotal) mTotal.textContent = `${formatARS(calc.grandTotal)} total`;
+      if (mSub) mSub.textContent = `${d.hours} hs · ${d.guests} personas`;
+    }
+
+    // =========================================================================
+    // 10. VISTA C: CHECKOUT / CONFIRMAR Y PAGAR
+    // =========================================================================
+    function renderCheckout() {
+      const p = state.properties.find((item) => item.id === state.bookingDraft.propertyId) || state.properties[0];
+      const d = state.bookingDraft;
+      const calc = calculatePricing(p, d);
+      const deposit30 = Math.round(calc.grandTotal * 0.30);
+      const payNow = d.paymentMode === 'deposit30' ? deposit30 : calc.grandTotal;
+
+      const el = document.getElementById('checkout-content');
+      el.innerHTML = `
+        <button onclick="navigateTo('detalle', '${p.id}')" class="inline-flex items-center gap-2 text-sm font-bold text-[#1E2B6B] hover:text-[#0EA5E9] mb-5">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al detalle
+        </button>
+
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1E2B6B] mb-6">Confirmar reserva</h1>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          <!-- Opciones de pago -->
+          <div class="md:col-span-7 space-y-5">
+            <!-- Política de cancelación gratuita -->
+            <div class="p-4 rounded-2xl bg-sky-50 border border-[#0EA5E9]/30 flex items-start gap-3">
+              <i data-lucide="shield-check" class="w-5 h-5 text-[#0EA5E9] shrink-0 mt-0.5"></i>
+              <div>
+                <p class="text-sm font-extrabold text-[#1E2B6B]">Cancelación gratuita hasta 48 hs antes</p>
+                <p class="text-xs text-slate-600 mt-0.5">Si llueve o cambiás de planes, reprogramás o te devolvemos el 100% de tu pago.</p>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+              <h3 class="text-base font-extrabold text-[#1E2B6B]">Confirmación de reserva</h3>
+              <p class="text-sm text-slate-600">Esta versión registra la reserva y el pago se realiza al llegar al espacio.</p>
+              <button onclick="confirmCheckoutBooking('Pago al llegar')" class="w-full py-3.5 rounded-full bg-[#E63946] text-white font-extrabold text-sm">Confirmar reserva</button>
+            </div>
+          </div>
+
+          <!-- Resumen Propiedad -->
+          <div class="md:col-span-5 bg-[#F8FAFC] border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div class="flex gap-3.5">
+              <img src="${p.photosHost[0]}" alt="${p.title}" class="w-20 h-20 rounded-xl object-cover shrink-0" />
+              <div>
+                <p class="text-xs font-bold text-[#0EA5E9]">${p.location}</p>
+                <h4 class="text-sm font-extrabold text-[#1E2B6B] leading-snug">${p.title}</h4>
+                <p class="text-xs text-slate-500 mt-1">★ ${p.rating.toFixed(2)} (${p.reviewsCount})</p>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-3 space-y-1.5 text-xs font-semibold text-slate-700">
+              <div class="flex justify-between">
+                <span>Fecha</span>
+                <span class="font-bold text-[#1E2B6B]">${formatDateES(d.date)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Horario</span>
+                <span class="font-bold text-[#1E2B6B]">${d.startTime} a ${computeEndTime(d.startTime, d.hours)} hs (${d.hours} hs)</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Invitados</span>
+                <span class="font-bold text-[#1E2B6B]">${d.guests} personas</span>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-3 space-y-1.5 text-sm">
+              <div class="flex justify-between text-slate-600">
+                <span>Total reserva</span>
+                <span>${formatARS(calc.grandTotal)}</span>
+              </div>
+              <div class="flex justify-between text-base font-extrabold text-[#1E2B6B]">
+                <span>Total a pagar al llegar</span>
+                <span class="text-[#E63946]">${formatARS(calc.grandTotal)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      refreshIcons();
+    }
+
+    function setCheckoutPaymentMode(mode) {
+      state.bookingDraft.paymentMode = mode;
+      renderCheckout();
+    }
+
+    async function confirmCheckoutBooking(method) {
+      const p = state.properties.find((item) => item.id === state.bookingDraft.propertyId) || state.properties[0];
+      const d = state.bookingDraft;
+      const calc = calculatePricing(p, d);
+      const payNow = d.paymentMode === 'deposit30' ? Math.round(calc.grandTotal * 0.30) : calc.grandTotal;
+
+      const newBooking = {
+        id: 'RES-' + Math.floor(1000 + Math.random() * 9000),
+        propertyId: p.id,
+        propertyTitle: p.title,
+        location: p.location,
+        lat: p.lat,
+        lng: p.lng,
+        photo: p.photosHost[0],
+        date: d.date,
+        startTime: d.startTime,
+        hours: d.hours,
+        guests: d.guests,
+        totalPaid: payNow,
+        paymentMode: `${d.paymentMode === 'deposit30' ? 'Seña 30%' : 'Pago total'} · ${method}`,
+        status: 'Confirmada · Lista para Check-in',
+        manual: p.manual || DEFAULT_PROPERTIES[0].manual
+      };
+
+      try {
+        const saved = await apiRequest('/api/bookings', { ...d, clientId: getClientId() });
+        state.bookings.unshift(saved);
+        newBooking.id = saved.id;
+      } catch (error) {
+        showToast(error.message);
+        return;
+      }
+      saveState();
+      updateNavBadges();
+      showToast('Reserva confirmada. Pago al llegar.');
+      navigateTo('checkin', newBooking.id);
+    }
+
+    // =========================================================================
+    // 11. VISTA: MIS RESERVAS & CHECK-IN DIGITAL (MODO OSCURO)
+    // =========================================================================
+    function renderBookings() {
+      const list = document.getElementById('bookings-list');
+      if (state.bookings.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-14 bg-[#F8FAFC] rounded-2xl border border-slate-100">
+            <p class="text-base font-bold text-[#1E2B6B]">No tenés reservas activas</p>
+            <button onclick="navigateTo('explorar')" class="mt-3 px-5 py-2.5 rounded-full bg-[#E63946] text-white text-sm font-bold">Buscar una pileta</button>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.bookings.map((b) => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img src="${b.photo}" alt="${b.propertyTitle}" class="w-20 h-20 rounded-xl object-cover shrink-0" />
+            <div>
+              <span class="inline-block text-[11px] font-extrabold text-[#0EA5E9] bg-sky-50 px-2.5 py-0.5 rounded-full mb-1">${b.status}</span>
+              <h3 class="text-base font-extrabold text-[#1E2B6B]">${b.propertyTitle}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${formatDateES(b.date)} · ${b.startTime} a ${computeEndTime(b.startTime, b.hours)} hs · ${b.guests} pers.</p>
+              <p class="text-xs font-bold text-slate-700 mt-1">Abonado: ${formatARS(b.totalPaid)} (${b.paymentMode})</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+          <button onclick="cancelBooking('${b.id}')" class="px-4 py-3 rounded-full border border-slate-200 text-xs font-bold text-slate-600">Cancelar</button>
+          <button onclick="navigateTo('checkin', '${b.id}')" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-extrabold shadow-sm transition-colors">
+            <i data-lucide="qr-code" class="w-4 h-4 text-[#38BDF8]"></i>
+            Abrir Pase Check-in
+          </button>
+          </div>
+        </div>
+      `).join('');
+      refreshIcons();
+    }
+
+    function renderCheckin() {
+      const b = state.bookings.find((item) => item.id === state.activeCheckinBookingId) || state.bookings[0];
+      if (!b) return navigateTo('reservas');
+      const m = b.manual || DEFAULT_PROPERTIES[0].manual;
+
+      const el = document.getElementById('checkin-content');
+      el.innerHTML = `
+        <div class="flex items-center justify-between mb-6">
+          <button onclick="navigateTo('reservas')" class="inline-flex items-center gap-2 text-sm font-bold text-slate-300 hover:text-white">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Mis Reservas
+          </button>
+          <span class="px-3 py-1 rounded-full bg-[#1E293B] border border-slate-700 text-[#38BDF8] text-xs font-extrabold">
+            Pase Digital · ${b.id}
+          </span>
+        </div>
+
+        <!-- Tarjeta de Embarque / Llave Digital -->
+        <div class="bg-[#1E293B] border border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl">
+          <!-- Cabecera con foto -->
+          <div class="p-6 border-b border-slate-700/80 flex items-center gap-4">
+            <img src="${b.photo}" alt="${b.propertyTitle}" class="w-16 h-16 rounded-2xl object-cover border border-slate-600 shrink-0" />
+            <div>
+              <p class="text-xs font-bold text-[#38BDF8] uppercase tracking-wider">Check-in confirmado</p>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white leading-snug">${b.propertyTitle}</h1>
+              <p class="text-xs text-slate-300 mt-0.5">${formatDateES(b.date)} · ${b.startTime} a ${computeEndTime(b.startTime, b.hours)} hs</p>
+            </div>
+          </div>
+
+          <!-- Código de Acceso al Portón -->
+          <div class="p-6 bg-slate-900/50 border-b border-slate-700/80 text-center">
+            <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Código de acceso al portón</p>
+            <div class="mt-3 flex items-center justify-center gap-4">
+              <span class="text-4xl sm:text-5xl font-extrabold tracking-[0.2em] text-[#FBB03B] font-mono">${m.checkinCode}</span>
+              <button onclick="copyText('${m.checkinCode}', 'Código de acceso copiado')" class="px-4 py-2 rounded-full bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 text-[#38BDF8] text-xs font-extrabold border border-[#38BDF8]/30 transition-colors">
+                Copiar
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 mt-2">Ingresá el código en el teclado numérico junto al portón principal.</p>
+          </div>
+
+          <!-- Wi-Fi y Cómo Llegar -->
+          <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-slate-700/80">
+            <div class="bg-[#0F172A] border border-slate-700 rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-[#38BDF8] flex items-center gap-1.5">
+                  <i data-lucide="wifi" class="w-4 h-4"></i> Red Wi-Fi
+                </span>
+                <button onclick="copyText('${m.wifiPass}', 'Contraseña Wi-Fi copiada')" class="text-[11px] font-bold text-slate-300 hover:text-white underline">Copiar clave</button>
+              </div>
+              <p class="text-sm font-extrabold text-white">${m.wifiName}</p>
+              <p class="text-xs text-slate-400 font-mono mt-0.5">Clave: ${m.wifiPass}</p>
+            </div>
+
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="bg-[#0EA5E9] hover:bg-[#38BDF8] text-white rounded-2xl p-4 flex flex-col justify-between transition-colors"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider">Ubicación exacta</span>
+                <i data-lucide="navigation" class="w-5 h-5"></i>
+              </div>
+              <div class="mt-2">
+                <p class="text-base font-extrabold">Cómo llegar</p>
+                <p class="text-xs text-sky-100">${b.location} (Abrir Maps)</p>
+              </div>
+            </a>
+          </div>
+
+          <!-- Manual de la Casa Desplegable -->
+          <div class="p-6 space-y-3">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-300 mb-2">Manual de la casa</h3>
+
+            <details open class="group bg-[#0F172A] border border-slate-700 rounded-2xl p-4">
+              <summary class="flex items-center justify-between cursor-pointer text-sm font-bold text-white list-none">
+                <span class="flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-[#FBB03B]"></i> Horarios de entrada y salida</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+              </summary>
+              <p class="text-xs text-slate-300 mt-3 leading-relaxed">${m.hours}</p>
+            </details>
+
+            <details class="group bg-[#0F172A] border border-slate-700 rounded-2xl p-4">
+              <summary class="flex items-center justify-between cursor-pointer text-sm font-bold text-white list-none">
+                <span class="flex items-center gap-2"><i data-lucide="waves" class="w-4 h-4 text-[#38BDF8]"></i> Uso de filtro y bomba</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+              </summary>
+              <p class="text-xs text-slate-300 mt-3 leading-relaxed">${m.pump}</p>
+            </details>
+
+            <details class="group bg-[#0F172A] border border-slate-700 rounded-2xl p-4">
+              <summary class="flex items-center justify-between cursor-pointer text-sm font-bold text-white list-none">
+                <span class="flex items-center gap-2"><i data-lucide="volume-2" class="w-4 h-4 text-[#E63946]"></i> Reglas de música y convivencia</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+              </summary>
+              <p class="text-xs text-slate-300 mt-3 leading-relaxed">${m.music}</p>
+            </details>
+
+            <details class="group bg-[#0F172A] border border-slate-700 rounded-2xl p-4">
+              <summary class="flex items-center justify-between cursor-pointer text-sm font-bold text-white list-none">
+                <span class="flex items-center gap-2"><i data-lucide="package-check" class="w-4 h-4 text-emerald-400"></i> Qué incluye tu reserva</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+              </summary>
+              <p class="text-xs text-slate-300 mt-3 leading-relaxed">${m.includes}</p>
+            </details>
+          </div>
+        </div>
+      `;
+      refreshIcons();
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => showToast(successMsg));
+      } else {
+        showToast(successMsg);
+      }
+    }
+
+    // =========================================================================
+    // 12. VISTA E: MODO ANFITRIÓN (CALCULADORA + PUBLICAR)
+    // =========================================================================
+    function updateEarningsCalculator() {
+      const hours = Number(document.getElementById('calc-hours').value);
+      const price = Number(document.getElementById('calc-price').value);
+      const monthly = hours * price * 4;
+      const season = monthly * 3;
+
+      document.getElementById('calc-hours-val').textContent = hours;
+      document.getElementById('calc-price-val').textContent = `${formatARS(price)} / hora`;
+      document.getElementById('calc-monthly-total').textContent = formatARS(monthly);
+      document.getElementById('calc-season-total').textContent = formatARS(season);
+    }
+
+    function setHostStep(step) {
+      [1, 2, 3].forEach((n) => {
+        document.getElementById(`host-step-${n}`).classList.toggle('hidden', n !== step);
+        const badge = document.getElementById(`host-step-badge-${n}`);
+        if (n === step) {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#1E2B6B] text-white';
+        } else {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500';
+        }
+      });
+    }
+
+    async function submitNewProperty(e) {
+      e.preventDefault();
+      const title = document.getElementById('host-title').value.trim();
+      const location = document.getElementById('host-location').value.trim();
+      const type = document.getElementById('host-type').value;
+      const [lat, lng] = document.getElementById('host-zone-coords').value.split(',').map(Number);
+      const desc = document.getElementById('host-desc').value.trim() || 'Espacio privado ideal para disfrutar el verano por hora.';
+      const maxCapacity = Number(document.getElementById('host-capacity').value) || 12;
+      const poolSize = document.getElementById('host-pool-size').value.trim() || '8m x 4m';
+      const bathrooms = Number(document.getElementById('host-baths').value) || 1;
+      const pricePerHour = Number(document.getElementById('host-price').value) || 18000;
+      const cleaningFee = Number(document.getElementById('host-cleaning').value) || 7500;
+      const hostName = document.getElementById('host-name').value.trim() || 'Anfitrión';
+
+      const amenities = Array.from(document.querySelectorAll('input[name="host-amenity"]:checked')).map((el) => el.value);
+      const rawPhotos = document.getElementById('host-photos').value.split(',').map((s) => s.trim()).filter(Boolean);
+      const photos = rawPhotos.length > 0 ? rawPhotos : ['https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=900&q=80'];
+
+      const newProp = {
+        id: 'prop-' + Date.now(),
+        title,
+        location,
+        zoneKeywords: [location.toLowerCase()],
+        lat: lat + (Math.random() - 0.5) * 0.015,
+        lng: lng + (Math.random() - 0.5) * 0.015,
+        pricePerHour,
+        cleaningFee,
+        rating: 5.0,
+        reviewsCount: 1,
+        badge: 'Nuevo',
+        type,
+        baseCapacity: Math.min(8, maxCapacity),
+        maxCapacity,
+        extraGuestFeePerHour: 1500,
+        poolSize,
+        bathrooms,
+        wifi: amenities.includes('Wi-Fi'),
+        categories: [type, ...amenities],
+        highlights: amenities.length ? amenities : ['Acceso privado', 'Pileta exclusiva'],
+        description: desc,
+        host: {
+          name: hostName,
+          avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+          superhost: false,
+          responseTime: 'Responde rápido',
+          whatsapp: document.getElementById('host-whatsapp').value.replace(/\D/g, '')
+        },
+        photosHost: photos,
+        photosGuests: photos,
+        manual: DEFAULT_PROPERTIES[0].manual
+      };
+
+      try {
+        const saved = await apiRequest('/api/properties', newProp);
+        state.properties.unshift(saved);
+      } catch (error) {
+        showToast(error.message);
+        return;
+      }
+      saveState();
+
+      document.getElementById('host-publish-form').reset();
+      setHostStep(1);
+      showToast('¡Tu pileta ya está publicada en Explorar!');
+      navigateTo('explorar');
+    }
+
+    // =========================================================================
+    // 13. INICIALIZACIÓN
+    // =========================================================================
+    async function cancelBooking(id) {
+      if (!confirm('¿Querés cancelar esta reserva?')) return;
+      try {
+        const response = await fetch('/api/bookings/' + encodeURIComponent(id) + '?clientId=' + encodeURIComponent(getClientId()), { method: 'DELETE' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        state.bookings = state.bookings.filter(b => b.id !== id);
+        updateNavBadges();
+        renderBookings();
+        showToast('Reserva cancelada');
+      } catch (error) { showToast(error.message); }
+    }
+    async function apiRequest(url, data) {
+      const response = await fetch(url, data ? {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+      } : {});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No se pudo completar la solicitud.');
+      return result;
+    }
+    function getClientId() {
+      let id = localStorage.getItem('conpileta_client');
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem('conpileta_client', id);
+      }
+      return id;
+    }
+    document.addEventListener('DOMContentLoaded', async () => {
+      loadPersistedState();
+      state.properties = [...DEFAULT_PROPERTIES];
+      state.bookings = [];
+      try {
+        const [properties, bookings] = await Promise.all([
+          apiRequest('/api/properties'),
+          apiRequest('/api/bookings?clientId=' + encodeURIComponent(getClientId()))
+        ]);
+        state.properties = properties;
+        state.bookings = bookings;
+      } catch (error) {
+        console.warn('Servidor no disponible', error);
+        showToast('Modo de vista previa. Iniciá el servidor para publicar o reservar.');
+      }
+      updateNavBadges();
+      renderCategoryBar();
+
+      // Inicializar fecha por defecto en el buscador
+      const dateInput = document.getElementById('search-when');
+      if (dateInput) dateInput.value = state.filters.date;
+      updateMobileSearchSummary();
+
+      initMap();
+      renderExplore(true);
+      updateEarningsCalculator();
+      refreshIcons();
+    });
+  </script>
+</body>
+</html>
