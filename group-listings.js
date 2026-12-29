@@ -26,66 +26,57 @@ const groupListings = [
   }
 ];
 
-function renderGroupListings() {
-  const grid = document.getElementById('group-listings-grid');
-  if (!grid) return;
-  for (const listing of groupListings) {
-    const card = document.createElement('article');
-    card.className = 'group-listing-card';
-    const photo = document.createElement('img');
-    const photoPath = n => './assets/listings/' + listing.folder + '/' + n + '.jpg';
-    photo.src = photoPath(listing.photos[0]);
-    photo.alt = listing.name;
-    photo.loading = 'lazy';
-    photo.className = 'group-listing-cover';
-    const body = document.createElement('div');
-    body.className = 'group-listing-body';
-    const location = document.createElement('p');
-    location.className = 'group-listing-location';
-    location.textContent = listing.location;
-    const title = document.createElement('h3');
-    title.textContent = listing.name;
-    const price = document.createElement('p');
-    price.className = 'group-listing-price';
-    price.textContent = listing.price;
-    const description = document.createElement('p');
-    description.className = 'group-listing-description';
-    description.textContent = listing.description;
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = 'Ver fotos';
-    details.append(summary);
-    const thumbs = document.createElement('div');
-    thumbs.className = 'group-listing-thumbs';
-    for (const n of listing.photos) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('aria-label', 'Mostrar foto ' + n + ' de ' + listing.name);
-      const thumb = document.createElement('img');
-      thumb.src = photoPath(n);
-      thumb.alt = '';
-      thumb.loading = 'lazy';
-      button.append(thumb);
-      button.onclick = () => { photo.src = photoPath(n); };
-      thumbs.append(button);
-    }
-    details.append(thumbs);
-    const actions = document.createElement('div');
-    actions.className = 'group-listing-actions';
-    const contact = document.createElement('a');
-    contact.href = 'https://wa.me/' + listing.phone;
-    contact.target = '_blank';
-    contact.rel = 'noopener noreferrer';
-    contact.textContent = 'Consultar por WhatsApp';
-    const source = document.createElement('a');
-    source.href = 'https://www.facebook.com/groups/1302440396941521/posts/' + listing.post + '/';
-    source.target = '_blank';
-    source.rel = 'noopener noreferrer';
-    source.textContent = 'Ver anuncio original';
-    actions.append(contact, source);
-    body.append(location, title, price, description, details, actions);
-    card.append(photo, body);
-    grid.append(card);
-  }
+// Los avisos se muestran como consultas: el grupo no confirma disponibilidad por hora.
+const GROUP_CATALOG = groupListings.map((item, index) => ({
+  id: 'group-' + item.folder,
+  title: item.name,
+  location: item.location,
+  description: item.description,
+  priceLabel: item.price,
+  inquiryOnly: true,
+  maxCapacity: [7, 13, null, null][index],
+  type: index === 3 ? 'Pileta + Quincho' : 'Casa Completa',
+  categories: index < 2 ? ['Con Parrilla'] : [],
+  lat: [-24.711, -24.7319, null, -24.906][index],
+  lng: [-65.411, -65.4704, null, -65.485][index],
+  photosHost: item.photos.map(n => './assets/listings/' + item.folder + '/' + n + '.jpg'),
+  phone: item.phone,
+  source: 'https://www.facebook.com/groups/1302440396941521/posts/' + item.post + '/',
+  zoneKeywords: [item.location],
+  rating: 0,
+  reviewsCount: 0
+}));
+
+function createGroupCard(p) {
+  const index = state.carouselIndex[p.id] || 0;
+  return `<article id="card-${p.id}" class="property-card group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md overflow-hidden flex flex-col">
+    <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer" onclick="navigateTo('detalle','${p.id}')">
+      <img src="${p.photosHost[index % p.photosHost.length]}" alt="${p.title}" loading="lazy" class="w-full h-full object-cover" />
+      <span class="absolute top-3 left-3 bg-white text-[#1E2B6B] rounded-full px-3 py-1 text-xs font-bold">Nuevo</span>
+      <button onclick="event.stopPropagation();toggleFavorite('${p.id}')" class="absolute top-3 right-3 bg-white rounded-full w-9 h-9 flex items-center justify-center" aria-label="Favoritos"><i data-lucide="heart" class="w-4 h-4 ${state.favorites.includes(p.id) ? 'fill-red-500 text-red-500' : ''}"></i></button>
+      ${p.photosHost.length > 1 ? `<button onclick="event.stopPropagation();cycleCardPhoto('${p.id}',-1)" class="absolute left-2 top-1/2 bg-white rounded-full w-8 h-8" aria-label="Foto anterior">‹</button><button onclick="event.stopPropagation();cycleCardPhoto('${p.id}',1)" class="absolute right-2 top-1/2 bg-white rounded-full w-8 h-8" aria-label="Foto siguiente">›</button>` : ''}
+    </div>
+    <div class="p-4 cursor-pointer flex-1" onclick="navigateTo('detalle','${p.id}')">
+      <p class="text-xs font-bold text-[#0EA5E9]">${p.location}</p>
+      <h3 class="mt-1 text-base font-extrabold text-[#1E2B6B]">${p.title}</h3>
+      <p class="mt-2 text-sm text-slate-600">${p.description}</p>
+      <p class="mt-3 pt-3 border-t border-slate-100 font-bold text-[#1E2B6B]">${p.priceLabel}</p>
+      <span class="text-xs font-bold text-[#0EA5E9]">Ver espacio →</span>
+    </div></article>`;
 }
-document.addEventListener('DOMContentLoaded', renderGroupListings);
+
+function renderGroupDetail(p) {
+  const container = document.getElementById('detail-content');
+  container.innerHTML = `<button onclick="navigateTo('explorar')" class="mb-4 font-bold text-[#1E2B6B]">← Volver a explorar</button>
+    <div class="bg-white rounded-2xl overflow-hidden border border-slate-100">
+      <img id="group-detail-photo" src="${p.photosHost[0]}" alt="${p.title}" class="w-full max-h-[480px] object-cover" />
+      <div class="flex gap-2 p-3 overflow-x-auto">${p.photosHost.map((src, i) => `<button onclick="document.getElementById('group-detail-photo').src=GROUP_CATALOG.find(p=>p.id==='${p.id}').photosHost[${i}]" aria-label="Ver foto ${i + 1}"><img src="${src}" alt="" class="w-16 h-12 object-cover rounded-lg" /></button>`).join('')}</div>
+      <div class="p-5"><p class="text-sm font-bold text-[#0EA5E9]">${p.location} · Nuevo</p>
+      <h1 class="text-2xl font-extrabold text-[#1E2B6B]">${p.title}</h1>
+      <p class="mt-3 text-slate-600">${p.description}</p><p class="mt-4 font-bold text-[#1E2B6B]">${p.priceLabel}</p>
+      <div class="mt-4 flex flex-wrap gap-3"><a class="bg-[#1E2B6B] text-white px-4 py-3 rounded-xl font-bold" href="https://wa.me/${p.phone}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+      <a class="text-[#1E2B6B] px-4 py-3 font-bold" href="${p.source}" target="_blank" rel="noopener noreferrer">Ver anuncio original</a></div>
+      <p class="mt-3 text-xs text-slate-500">Confirmá precio y disponibilidad con el anunciante.</p></div>
+    </div>`;
+  refreshIcons();
+}

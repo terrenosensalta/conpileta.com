@@ -343,9 +343,9 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 flex items-center justify-between">
         <div>
           <h1 class="text-lg sm:text-xl font-extrabold text-[#1E2B6B]">
-            <span id="results-count">0</span> <span id="results-label">piletas disponibles por hora</span>
+            <span id="results-count">0</span> <span id="results-label">espacios encontrados</span>
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500">Reserva directa, sin estadía mínima de noches.</p>
+          <p class="text-xs sm:text-sm text-slate-500">Consultá precios y disponibilidad con cada anunciante.</p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -356,14 +356,7 @@
         </div>
       </div>
 
-      <section class="group-listings" aria-labelledby="group-listings-title">
-        <div class="group-listings-heading">
-          <h2 id="group-listings-title">Espacios del grupo</h2>
-          <p>Avisos compartidos en SALTA casas con pileta x día. Confirmá precios y disponibilidad con cada anunciante.</p>
-        </div>
-        <div id="group-listings-grid"></div>
-      </section>
-      <!-- Contenedor Split: Grid de Propiedades + Mapa Interactivo -->
+<!-- Contenedor Split: Grid de Propiedades + Mapa Interactivo -->
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
         <div id="explore-split-layout" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- Lista / Grid de propiedades -->
@@ -747,334 +740,7 @@
     // =========================================================================
     // 1. DATOS DE PRUEBA (MOCK DATA - 7 Propiedades de Verano en Argentina)
     // =========================================================================
-    const DEFAULT_PROPERTIES = [
-      {
-        id: 'prop-1',
-        title: "Oasis con Quincho y Parrilla en Salta",
-        location: "Salta Capital",
-        zoneKeywords: ["salta", "capital", "centro"],
-        lat: -24.7821,
-        lng: -65.4232,
-        pricePerHour: 22000,
-        cleaningFee: 9500,
-        rating: 4.94,
-        reviewsCount: 48,
-        badge: 'Súper Anfitrión',
-        type: 'Pileta + Quincho',
-        baseCapacity: 8,
-        maxCapacity: 16,
-        extraGuestFeePerHour: 1800,
-        poolSize: '9m x 4.5m',
-        bathrooms: 2,
-        wifi: true,
-        categories: ['Pileta + Quincho', 'Con Parrilla', 'Estacionamiento', 'Climatizada'],
-        highlights: ['Quincho techado para 16 personas', 'Parrilla equipada con leña y carbón', 'Pileta climatizada a 29°C', 'Heladera exhibidora y freezer'],
-        description: "Jardín privado con deck, reposeras, ducha exterior y quincho cerrado. Ideal para pasar la tarde en Salta Capital.",
-        host: {
-          name: 'Lucía Fernández',
-          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-          superhost: true,
-          responseTime: 'Responde en menos de 15 min',
-          whatsapp: ''
-        },
-        photosHost: [
-          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=1000&q=80'
-        ],
-        photosGuests: [
-          'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=1000&q=80'
-        ],
-        manual: {
-          checkinCode: '4829#',
-          wifiName: "Oasis_Salta_5G",
-          wifiPass: 'Verano2026!',
-          hours: 'Ingreso puntual en tu bloque horario. Tolerancia de salida 10 min.',
-          pump: 'El filtro se enciende automático de 07 a 09 hs. No tocar el tablero.',
-          music: 'Música ambiental permitida hasta las 21 hs (máx. 65 dB).',
-          includes: '6 reposeras, 10 toallones, hielo de cortesía, parlante Bluetooth JBL.'
-        }
-      },
-      {
-        id: 'prop-2',
-        title: "Casa Moderna con Pileta en San Lorenzo",
-        location: "San Lorenzo, Salta",
-        zoneKeywords: ["san lorenzo", "zona oeste", "salta"],
-        lat: -24.7319,
-        lng: -65.4704,
-        pricePerHour: 35000,
-        cleaningFee: 14000,
-        rating: 4.98,
-        reviewsCount: 62,
-        badge: 'Favorita de huéspedes',
-        type: 'Casa Completa',
-        baseCapacity: 10,
-        maxCapacity: 24,
-        extraGuestFeePerHour: 2500,
-        poolSize: '12m x 5m',
-        bathrooms: 3,
-        wifi: true,
-        categories: ['Casa Completa', 'Pileta + Quincho', 'Con Parrilla', 'Climatizada', 'Apta Eventos', 'Estacionamiento'],
-        highlights: ['Vista a las yungas', 'Galería con parrilla a gas y carbón', 'Climatizada todo el año', 'Cochera para 4 autos'],
-        description: "Casa con vista a las yungas, galería con parrilla y pileta climatizada. Espacio para encuentros tranquilos en familia.",
-        host: {
-          name: 'Santiago M.',
-          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-          superhost: true,
-          responseTime: 'Responde en menos de 10 min',
-          whatsapp: ''
-        },
-        photosHost: [
-          'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1000&q=80'
-        ],
-        photosGuests: [
-          'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80'
-        ],
-        manual: {
-          checkinCode: '9104*',
-          wifiName: "SanLorenzo_Pool",
-          wifiPass: 'SolYLago26',
-          hours: 'Anunciarse en guardia con DNI (autorización previa cargada).',
-          pump: 'Bomba silenciosa automática. Luz subacuática se enciende desde el living.',
-          music: 'Permitida dentro de la galería y jardín en volumen moderado.',
-          includes: '12 toallas, inflables, juego de vajilla completa para 20 personas.'
-        }
-      },
-      {
-        id: 'prop-3',
-        title: "Jardín Arbolado y Pileta Familiar en Vaqueros",
-        location: "Vaqueros, Salta",
-        zoneKeywords: ["vaqueros", "zona norte", "salta"],
-        lat: -24.711,
-        lng: -65.411,
-        pricePerHour: 15500,
-        cleaningFee: 7000,
-        rating: 4.86,
-        reviewsCount: 31,
-        badge: 'Súper Anfitrión',
-        type: 'Solo Pileta',
-        baseCapacity: 6,
-        maxCapacity: 12,
-        extraGuestFeePerHour: 1500,
-        poolSize: '8m x 4m',
-        bathrooms: 1,
-        wifi: true,
-        categories: ['Solo Pileta', 'Estacionamiento', 'Pet Friendly'],
-        highlights: ['Parque de 600m² con sombra natural', 'Acceso independiente por portón lateral', 'Pet Friendly (tu perro es bienvenido)', 'Estacionamiento en la entrada'],
-        description: "Espacio rodeado de árboles en Vaqueros, con acceso independiente al parque y baño vestuario.",
-        host: {
-          name: 'Carolina R.',
-          avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80',
-          superhost: true,
-          responseTime: 'Responde en 20 min',
-          whatsapp: ''
-        },
-        photosHost: [
-          'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1000&q=80'
-        ],
-        photosGuests: [
-          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1000&q=80'
-        ],
-        manual: {
-          checkinCode: '3371#',
-          wifiName: "Vaqueros_Jardin",
-          wifiPass: 'PiletaVerde',
-          hours: 'Portón lateral con cerradura numérica.',
-          pump: 'Mantener el skimmer libre de hojas con el sacahojas disponible.',
-          music: 'Espacio familiar tranquilo, volumen suave.',
-          includes: '4 reposeras, sombrilla grande, bebedero para mascotas.'
-        }
-      },
-      {
-        id: 'prop-4',
-        title: "Quinta de Verano con Quincho en Cerrillos",
-        location: "Cerrillos, Salta",
-        zoneKeywords: ["cerrillos", "zona sur", "salta"],
-        lat: -24.906,
-        lng: -65.485,
-        pricePerHour: 18500,
-        cleaningFee: 8500,
-        rating: 4.91,
-        reviewsCount: 54,
-        badge: 'Favorita de huéspedes',
-        type: 'Pileta + Quincho',
-        baseCapacity: 12,
-        maxCapacity: 30,
-        extraGuestFeePerHour: 1400,
-        poolSize: '11m x 5m',
-        bathrooms: 2,
-        wifi: true,
-        categories: ['Pileta + Quincho', 'Con Parrilla', 'Apta Eventos', 'Estacionamiento', 'Pet Friendly'],
-        highlights: ['Quincho abierto con mesa para 25', 'Parrilla + disco de arado', 'Cancha de tejo y metegol', 'Estacionamiento interno para 8 autos'],
-        description: "Quinta con parque verde, pileta, solárium y quincho amplio para compartir un día al aire libre.",
-        host: {
-          name: 'Diego & Valeria',
-          avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-          superhost: false,
-          responseTime: 'Responde en 30 min',
-          whatsapp: ''
-        },
-        photosHost: [
-          'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'
-        ],
-        photosGuests: [
-          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80'
-        ],
-        manual: {
-          checkinCode: '7740#',
-          wifiName: "Quinta_Cerrillos",
-          wifiPass: 'AsadoYPileta',
-          hours: 'Check-in flexible desde las 10:00 hs.',
-          pump: 'Filtrado automático nocturno.',
-          music: 'Permitida música hasta las 22 hs.',
-          includes: 'Metegol, 8 reposeras, carbón de bienvenida, freezer.'
-        }
-      },
-      {
-        id: 'prop-5',
-        title: "Pileta Climatizada y Solárium en Tres Cerritos",
-        location: "Tres Cerritos, Salta Capital",
-        zoneKeywords: ["tres cerritos", "salta", "capital"],
-        lat: -24.76,
-        lng: -65.411,
-        pricePerHour: 12500,
-        cleaningFee: 6000,
-        rating: 4.82,
-        reviewsCount: 27,
-        badge: 'Precio Súper',
-        type: 'Solo Pileta',
-        baseCapacity: 4,
-        maxCapacity: 8,
-        extraGuestFeePerHour: 1200,
-        poolSize: '7m x 3.5m',
-        bathrooms: 1,
-        wifi: true,
-        categories: ['Solo Pileta', 'Climatizada', 'Con Parrilla'],
-        highlights: ['Agua climatizada a 30°C', 'Parrilla móvil Chulengo', 'Acceso por calle asfaltada', 'Ideal grupos chicos o pareja'],
-        description: "Rincón luminoso en Tres Cerritos con pileta climatizada, reposeras y parrilla para grupos chicos.",
-        host: {
-          name: 'Tomás P.',
-          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
-          superhost: false,
-          responseTime: 'Responde en 1 hora',
-          whatsapp: ''
-        },
-        photosHost: [
-          'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1000&q=80'
-        ],
-        photosGuests: [
-          'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=1000&q=80'
-        ],
-        manual: {
-          checkinCode: '1290#',
-          wifiName: "TresCerritos_Pool",
-          wifiPass: 'AguaTibia26',
-          hours: 'Acceso por pasillo lateral.',
-          pump: 'Climatizador solar + bomba de calor activa.',
-          music: 'Parlante permitido hasta las 20:30 hs.',
-          includes: '4 toallas, 4 reposeras, mesita ratona.'
-        }
-      },
-      {
-        id: 'prop-6',
-        title: "Casa Quinta con Fogón en La Caldera",
-        location: "La Caldera, Salta",
-        zoneKeywords: ["la caldera", "zona norte", "salta"],
-        lat: -24.65,
-        lng: -65.38,
-        pricePerHour: 27000,
-        cleaningFee: 11000,
-        rating: 4.96,
-        reviewsCount: 39,
-        badge: 'Súper Anfitrión',
-        type: 'Casa Completa',
-        baseCapacity: 10,
-        maxCapacity: 20,
-        extraGuestFeePerHour: 2000,
-        poolSize: '10m x 5m',
-        bathrooms: 3,
-        wifi: true,
-        categories: ['Casa Completa', 'Pileta + Quincho', 'Con Parrilla', 'Estacionamiento', 'Pet Friendly', 'Apta Eventos'],
-        highlights: ['Casa completa con 2 livings', 'Quincho vidriado + parrilla', 'Sector fogonero para el atardecer', 'Parque cerrado Pet Friendly'],
-        description: "Casa quinta rodeada de naturaleza en La Caldera, con cocina equipada, fogón y pileta con solárium.",
-        host: {
-          name: 'Sofía & Julián',
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-          superhost: true,
-          responseTime: 'Responde en menos de 10 min',
-          whatsapp: ''
-        },
-        photosHost: [
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1000&q=80'
-        ],
-        photosGuests: [
-          'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80'
-        ],
-        manual: {
-          checkinCode: '6502#',
-          wifiName: "LaCaldera_5G",
-          wifiPass: 'FogonYPileta',
-          hours: 'Check-in autónomo con cerradura inteligente.',
-          pump: 'Sistema automatizado.',
-          music: 'Equipo de sonido conectado por Bluetooth disponible.',
-          includes: 'Leña para fogón, toallas, cafetera Nespresso, reposeras.'
-        }
-      },
-      {
-        id: 'prop-7',
-        title: "Parque Privado con Pileta y Quincho en Limache",
-        location: "Limache, Salta Capital",
-        zoneKeywords: ["limache", "zona sur", "salta", "capital"],
-        lat: -24.827,
-        lng: -65.419,
-        pricePerHour: 14000,
-        cleaningFee: 6500,
-        rating: 4.89,
-        reviewsCount: 22,
-        badge: 'Favorita de huéspedes',
-        type: 'Pileta + Quincho',
-        baseCapacity: 8,
-        maxCapacity: 15,
-        extraGuestFeePerHour: 1300,
-        poolSize: '9m x 4m',
-        bathrooms: 2,
-        wifi: true,
-        categories: ['Pileta + Quincho', 'Con Parrilla', 'Estacionamiento', 'Pet Friendly'],
-        highlights: ['Acceso independiente', 'Quincho con barra y heladera', 'Parrilla amplia', 'Estacionamiento para 3 autos'],
-        description: "Lote arbolado en Limache con quincho y parrilla. Ideal para disfrutar en familia o con amigos.",
-        host: {
-          name: 'Mateo L.',
-          avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
-          superhost: true,
-          responseTime: 'Responde en 20 min',
-          whatsapp: ''
-        },
-        photosHost: [
-          'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80',
-          'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=1000&q=80'
-        ],
-        photosGuests: [
-          'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1000&q=80'
-        ],
-        manual: {
-          checkinCode: '8814#',
-          wifiName: "Limache_Quincho",
-          wifiPass: 'Limache2026',
-          hours: 'Ingreso por portón automático.',
-          pump: 'Automática.',
-          music: 'Permitida hasta las 21:30 hs.',
-          includes: 'Reposeras, juegos de mesa, hielo.'
-        }
-      }
-    ];
+    const DEFAULT_PROPERTIES = [];
 
     const CATEGORIES = [
       { id: 'Todas', label: 'Todas', icon: 'sparkles' },
@@ -1105,23 +771,7 @@
       return d.toISOString().split('T')[0];
     };
 
-    const DEFAULT_BOOKING = {
-      id: 'RES-9482',
-      propertyId: 'prop-1',
-      propertyTitle: 'Oasis con Quincho y Parrilla en Salta',
-      location: 'Salta Capital',
-      lat: -24.7821,
-      lng: -65.4232,
-      photo: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80',
-      date: getUpcomingSaturday(),
-      startTime: '14:00',
-      hours: 5,
-      guests: 10,
-      totalPaid: 130000,
-      paymentMode: 'Pago total (100%)',
-      status: 'Confirmada · Lista para Check-in',
-      manual: DEFAULT_PROPERTIES[0].manual
-    };
+    const EMPTY_MANUAL = { hours: 'Consultar con el anfitrion', pump: '', music: '', includes: '', checkinCode: '', wifiName: '', wifiPass: '' };
 
     const state = {
       currentView: 'explorar',
@@ -1138,7 +788,7 @@
         type: null
       },
       carouselIndex: {}, // { propId: 0 }
-      selectedPropertyId: 'prop-1',
+      selectedPropertyId: null,
       detailPhotoTab: 'host', // 'host' | 'guests'
       detailActivePhotoIdx: 0,
       bookingDraft: {
@@ -1162,15 +812,15 @@
         state.properties = savedProps ? JSON.parse(savedProps) : [...DEFAULT_PROPERTIES];
 
         const savedFavs = localStorage.getItem(STORAGE_KEYS.FAVORITES);
-        state.favorites = savedFavs ? JSON.parse(savedFavs) : ['prop-2'];
+        state.favorites = savedFavs ? JSON.parse(savedFavs) : [];
 
         const savedBookings = localStorage.getItem(STORAGE_KEYS.BOOKINGS);
-        state.bookings = savedBookings ? JSON.parse(savedBookings) : [DEFAULT_BOOKING];
+        state.bookings = savedBookings ? JSON.parse(savedBookings) : [];
       } catch (err) {
         console.warn('Error leyendo localStorage, usando datos por defecto:', err);
         state.properties = [...DEFAULT_PROPERTIES];
-        state.favorites = ['prop-2'];
-        state.bookings = [DEFAULT_BOOKING];
+        state.favorites = [];
+        state.bookings = [];
       }
     }
 
@@ -1519,6 +1169,8 @@
       renderExplore();
     }
 
+    function isLegacyExample(p) { return p.example === true || /^prop-[1-7]$/.test(p.id); }
+
     function getFilteredProperties() {
       const normalize = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const query = normalize(state.filters.where).trim();
@@ -1527,7 +1179,7 @@
         const keywords = (p.zoneKeywords || []).map(normalize);
         const locality = query.split(',')[0].trim();
         if (query && !location.includes(query) && !location.includes(locality) && !keywords.some(k => k.includes(locality))) return false;
-        if (state.filters.guests && p.maxCapacity < state.filters.guests) return false;
+        if (state.filters.guests && (!p.maxCapacity || p.maxCapacity < state.filters.guests)) return false;
         if (state.filters.amenities.length && !state.filters.amenities.every(am => p.type === am || (p.categories || []).includes(am))) return false;
         return true;
       });
@@ -1537,6 +1189,7 @@
     // 6. RENDER EXPLORAR (TARJETAS + CARRUSEL + MAPA LEAFLET)
     // =========================================================================
     function createPropertyCardHTML(p) {
+      if (p.inquiryOnly) return createGroupCard(p);
       const isFav = state.favorites.includes(p.id);
       const idx = state.carouselIndex[p.id] || 0;
       const photos = p.photosHost || [];
@@ -1665,7 +1318,7 @@
     function renderExplore(updateMapBounds = true) {
       const filtered = getFilteredProperties();
       document.getElementById('results-count').textContent = filtered.length;
-      document.getElementById('results-label').textContent = filtered.length === 1 ? 'pileta disponible por hora' : 'piletas disponibles por hora';
+      document.getElementById('results-label').textContent = filtered.length === 1 ? 'espacio encontrado' : 'espacios encontrados';
 
       const grid = document.getElementById('properties-grid');
       const empty = document.getElementById('empty-state');
@@ -1697,7 +1350,8 @@
     }
 
     function updateMapPins(properties, fitBounds = true) {
-      document.getElementById('map-result-count').textContent = properties.length + (properties.length === 1 ? ' espacio' : ' espacios');
+      const mapped = properties.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+      document.getElementById('map-result-count').textContent = mapped.length + (mapped.length === 1 ? ' zona aproximada' : ' zonas aproximadas');
       closeMapPreview();
       if (!state.mapInstance) initMap();
       if (state.mapInstance) state.mapInstance.setItems(properties, fitBounds);
@@ -1712,7 +1366,7 @@
       const preview = document.getElementById('map-preview');
       document.getElementById('map-preview-image').src = p.photosHost[0];
       document.getElementById('map-preview-location').textContent = p.location;
-      document.getElementById('map-preview-title').textContent = p.title + ' · ' + formatARS(p.pricePerHour) + '/h';
+      document.getElementById('map-preview-title').textContent = p.title + ' · ' + (p.inquiryOnly ? p.priceLabel : formatARS(p.pricePerHour) + '/h');
       document.getElementById('map-preview-link').onclick = () => navigateTo('detalle', p.id);
       preview.hidden = false;
       document.getElementById('map-shell').classList.add('has-preview');
@@ -1720,7 +1374,7 @@
     function fitVisibleMap() {
       closeMapPreview();
       if (!state.mapInstance) return;
-      const points = getFilteredProperties().map(p => [p.lat, p.lng]);
+      const points = getFilteredProperties().filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng)).map(p => [p.lat, p.lng]);
       if (points.length) state.mapInstance.fitBounds(points);
     }
 
@@ -1805,6 +1459,8 @@
     // 9. VISTA B: DETALLE DE LA PROPIEDAD + MÓDULO DE RESERVA
     // =========================================================================
     function renderDetail(propId) {
+      const group = GROUP_CATALOG.find(p => p.id === propId);
+      if (group) return renderGroupDetail(group);
       const p = state.properties.find((item) => item.id === propId);
       if (!p) return navigateTo('explorar');
 
@@ -2239,7 +1895,7 @@
         totalPaid: payNow,
         paymentMode: `${d.paymentMode === 'deposit30' ? 'Seña 30%' : 'Pago total'} · ${method}`,
         status: 'Confirmada · Lista para Check-in',
-        manual: p.manual || DEFAULT_PROPERTIES[0].manual
+        manual: p.manual || EMPTY_MANUAL
       };
 
       try {
@@ -2297,7 +1953,7 @@
     function renderCheckin() {
       const b = state.bookings.find((item) => item.id === state.activeCheckinBookingId) || state.bookings[0];
       if (!b) return navigateTo('reservas');
-      const m = b.manual || DEFAULT_PROPERTIES[0].manual;
+      const m = b.manual || EMPTY_MANUAL;
 
       const el = document.getElementById('checkin-content');
       el.innerHTML = `
@@ -2489,7 +2145,7 @@
         },
         photosHost: photos,
         photosGuests: photos,
-        manual: DEFAULT_PROPERTIES[0].manual
+        manual: EMPTY_MANUAL
       };
 
       try {
@@ -2538,21 +2194,10 @@
       }
       return id;
     }
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('DOMContentLoaded', () => {
       loadPersistedState();
-      state.properties = [...DEFAULT_PROPERTIES];
+      state.properties = [...GROUP_CATALOG];
       state.bookings = [];
-      try {
-        const [properties, bookings] = await Promise.all([
-          apiRequest('/api/properties'),
-          apiRequest('/api/bookings?clientId=' + encodeURIComponent(getClientId()))
-        ]);
-        state.properties = properties;
-        state.bookings = bookings;
-      } catch (error) {
-        console.warn('Servidor no disponible', error);
-        showToast('Modo de vista previa. Iniciá el servidor para publicar o reservar.');
-      }
       updateNavBadges();
       renderCategoryBar();
 

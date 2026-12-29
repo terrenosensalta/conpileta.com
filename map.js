@@ -137,7 +137,7 @@ class PoolMap {
             list.append(close);
             for (const item of group.items) {
               const option = document.createElement('button');
-              option.textContent = item.title + ' · ' + formatARS(item.pricePerHour);
+              option.textContent = item.title + ' · ' + (item.inquiryOnly ? 'Consultar' : formatARS(item.pricePerHour));
               option.onclick = () => { list.remove(); this.onSelect(item); };
               list.append(option);
             }
@@ -148,8 +148,8 @@ class PoolMap {
         continue;
       }
       button.id = 'pin-' + p.id; button.className = 'price-pin';
-      button.textContent = formatARS(p.pricePerHour);
-      button.setAttribute('aria-label', p.title + ', ' + formatARS(p.pricePerHour));
+      button.textContent = (p.inquiryOnly ? 'Consultar' : formatARS(p.pricePerHour));
+      button.setAttribute('aria-label', p.title + ', ' + (p.inquiryOnly ? 'Consultar' : formatARS(p.pricePerHour)));
       button.onclick = () => this.onSelect(p);
       this.pins.append(button);
     }
