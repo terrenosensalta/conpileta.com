@@ -194,6 +194,7 @@
 
   </style>
   <script src="/map.js?v=salta-osm"></script>
+  <link rel="stylesheet" href="./group-listings.css" />
 </head>
 <body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased pb-20 md:pb-0">
 
@@ -355,6 +356,13 @@
         </div>
       </div>
 
+      <section class="group-listings" aria-labelledby="group-listings-title">
+        <div class="group-listings-heading">
+          <h2 id="group-listings-title">Espacios del grupo</h2>
+          <p>Avisos compartidos en SALTA casas con pileta x día. Confirmá precios y disponibilidad con cada anunciante.</p>
+        </div>
+        <div id="group-listings-grid"></div>
+      </section>
       <!-- Contenedor Split: Grid de Propiedades + Mapa Interactivo -->
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
         <div id="explore-split-layout" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -2559,5 +2567,6 @@
       refreshIcons();
     });
   </script>
+  <script src="./group-listings.js"></script>
 </body>
 </html>

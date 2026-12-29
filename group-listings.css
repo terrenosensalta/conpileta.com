@@ -1,0 +1,24 @@
+.group-listings { max-width: 1280px; margin: 20px auto 32px; padding: 0 16px; color: #14253a; }
+.group-listings-heading { margin-bottom: 16px; }
+.group-listings-heading h2 { font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -.035em; }
+.group-listings-heading p { color: #526577; font-size: 14px; margin-top: 4px; }
+#group-listings-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.group-listing-card { overflow: hidden; border: 1px solid #dce7ed; border-radius: 18px; background: white; box-shadow: 0 3px 14px #14253a0d; }
+.group-listing-cover { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #e8f4f6; }
+.group-listing-body { padding: 15px; }
+.group-listing-location { font-size: 12px; color: #087c8d; font-weight: 700; }
+.group-listing-body h3 { font-size: 18px; font-weight: 800; line-height: 1.25; margin: 4px 0 8px; }
+.group-listing-price { color: #14253a; font-size: 15px; font-weight: 800; }
+.group-listing-description { color: #526577; font-size: 13px; line-height: 1.5; margin: 8px 0; }
+.group-listing-body summary { cursor: pointer; color: #087c8d; font-size: 13px; font-weight: 700; padding: 5px 0; }
+.group-listing-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.group-listing-thumbs button { border: 1px solid #dce7ed; border-radius: 8px; overflow: hidden; cursor: pointer; }
+.group-listing-thumbs img { width: 48px; height: 40px; object-fit: cover; }
+.group-listing-actions { display: flex; align-items: flex-start; flex-direction: column; gap: 8px; margin-top: 10px; }
+.group-listing-actions a { font-size: 12px; font-weight: 700; color: #087c8d; text-decoration: underline; }
+.group-listing-actions a:first-child { background: #087c8d; color: white; padding: 8px 12px; border-radius: 999px; text-decoration: none; }
+@media (max-width: 1000px) { #group-listings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  #group-listings-grid { grid-template-columns: none; grid-auto-columns: minmax(260px, 82%); grid-auto-flow: column; overflow-x: auto; padding: 2px 2px 12px; scroll-snap-type: x mandatory; }
+  .group-listing-card { scroll-snap-align: start; }
+}
